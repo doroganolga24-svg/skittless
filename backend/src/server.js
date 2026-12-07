@@ -240,7 +240,7 @@ app.post('/api/auth/login', (req, res) => {
       owner.password_hash,
       owner.created_at
     );
-    return res.json({ owner: sanitizeOwner(owner), token: signToken(owner.id) });
+    return res.json({ owner: sanitizeOwner(owner), token: signToken(owner.id), isNew: true });
   }
 
   if (!owner.password_hash) {
@@ -391,19 +391,23 @@ app.post('/api/pets/:id/feed', (req, res) => {
   const nowIso = new Date(nowMs).toISOString();
   const actionUntilIso = new Date(nowMs + BUSY_DURATION_MS.feed).toISOString();
   const nextFood = Math.min(10, Math.round((pet.food + 3.5) * 10) / 10);
-  const nextDirty = Math.min(5, Number(pet.dirty_count || 0) + (Math.random() < 0.45 ? 1 : 0));
+  const prevDirty = Number(pet.dirty_count || 0);
+  const nextDirty = Math.min(5, prevDirty + (Math.random() < 0.75 ? 1 : 0));
+  // La a 5-a caca se îmbolnăvește
+  const nextSick = nextDirty >= 5 && prevDirty < 5 ? 1 : Number(pet.is_sick || 0);
 
   stmt(`
     UPDATE pets
-    SET food = ?, dirty_count = ?, active_action = 'feed', action_until = ?, last_fed_at = ?
+    SET food = ?, dirty_count = ?, is_sick = ?, active_action = 'feed', action_until = ?, last_fed_at = ?
     WHERE id = ?
-  `).run(nextFood, nextDirty, actionUntilIso, nowIso, pet.id);
+  `).run(nextFood, nextDirty, nextSick, actionUntilIso, nowIso, pet.id);
 
   res.json({
     pet: {
       ...pet,
       food: nextFood,
       dirty_count: nextDirty,
+      is_sick: nextSick,
       active_action: 'feed',
       action_until: actionUntilIso,
       last_fed_at: nowIso
@@ -602,6 +606,10 @@ app.post('/api/pets/:id/medicine', (req, res) => {
 
   const { pet } = saveSimulatedPet(existing);
   if (pet.is_dead) return res.status(400).json({ error: 'Pet is dead. Revive it first.' });
+
+  if (Number(pet.dirty_count) > 0) {
+    return res.status(400).json({ error: `Curăță mai întâi mizeria lui ${pet.name}, apoi dă-i medicament.` });
+  }
 
   const waitSec = getRemainingCooldownSec(pet.last_medicated_at, ACTION_COOLDOWN_MS.medicine);
   if (waitSec > 0) {

@@ -2,6 +2,9 @@
 const LOW_STAT_THRESHOLD = 3;
 const MAX_DELTA_HOURS = 5;
 const NOTIFY_COOLDOWN_MS = 60000;
+const MAX_DIRTY = 5;
+// Cât de des face caca singur (în medie, de câte ori pe oră de joc cât e treaz)
+const POOP_PER_GAME_HOUR = 0.4;
 
 function clamp(val, min = 0, max = 10) {
   return Math.min(max, Math.max(min, val));
@@ -91,8 +94,11 @@ export function simulatePet(pet, nowMs = Date.now()) {
         energy = clamp(energy - 0.16 * dt, 0, 10);
       }
 
-      if (dirtyCount >= 4 && !isSick && Math.random() < 0.015 * dt) {
-        isSick = 1;
+      // Face caca și singur, în timp (nu doar după masă)
+      if (!isSleepingStep && dirtyCount < MAX_DIRTY && Math.random() < POOP_PER_GAME_HOUR * dt) {
+        dirtyCount += 1;
+        // La 5 caca se îmbolnăvește
+        if (dirtyCount >= MAX_DIRTY) isSick = 1;
       }
 
       if (food >= 4 && water >= 4 && energy > 0 && !isSick) {

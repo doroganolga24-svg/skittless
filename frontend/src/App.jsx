@@ -108,7 +108,7 @@ const FAQ_ITEMS = [
     a: 'Acțiunea activă (mâncat, băut sau somn) se întrerupe imediat și se aplică o mică penalizare (-1 la statistica respectivă).'
   },
   {
-    q: 'La ce ajută butonul „Lumină ON / OFF”?',
+    q: 'La ce ajută butonul cu becul 💡 (sus, în dreapta)?',
     a: 'Comută modul zi / seară, întunecă ușor culorile pastelate ale paginii și face somnul mai eficient pentru refacerea energiei.'
   },
   {
@@ -545,7 +545,8 @@ const PetAvatar = memo(function PetAvatar({
             : '';
 
   const isPlantStage2 = avatar === 'plant' && stage === 1;
-  const accessoryOffsetY = avatar === 'plant' && stage >= 4 ? -18 : isPlantStage2 ? 4 : 8;
+  const accessoryOffsetY =
+    avatar === 'plant' && stage >= 4 ? -18 : avatar === 'plant' && stage === 3 ? -14 : isPlantStage2 ? 4 : 8;
 
   return (
     <div style={{ textAlign: 'center', position: 'relative', maxWidth: 260, margin: '0 auto' }}>
@@ -686,11 +687,26 @@ const PetAvatar = memo(function PetAvatar({
                   <ellipse cx="85" cy="76" rx="15" ry="13" fill={fillColor} stroke={chosen.stroke} strokeWidth="2" />
                 </g>
               )}
-              {stage >= 2 && stage < 4 && (
+              {stage === 2 && (
                 <g>
-                  <path d="M85 124 L85 84" stroke="#4ade80" strokeWidth="4" strokeLinecap="round" />
-                  <ellipse cx="73" cy="92" rx="12" ry="7" fill={fillColor} stroke={chosen.stroke} strokeWidth="2" />
-                  <ellipse cx="97" cy="92" rx="12" ry="7" fill={fillColor} stroke={chosen.stroke} strokeWidth="2" />
+                  {/* Lăstar: tulpină, două frunze și un căpșor verde */}
+                  <path d="M85 126 L85 90" stroke="#4ade80" strokeWidth="4.5" strokeLinecap="round" />
+                  <ellipse cx="66" cy="108" rx="15" ry="7" transform="rotate(-20 66 108)" fill="#86efac" stroke={chosen.stroke} strokeWidth="2" />
+                  <ellipse cx="104" cy="108" rx="15" ry="7" transform="rotate(20 104 108)" fill="#86efac" stroke={chosen.stroke} strokeWidth="2" />
+                  <circle cx="85" cy="84" r="17" fill={fillColor} stroke={chosen.stroke} strokeWidth="2.2" />
+                </g>
+              )}
+              {stage === 3 && (
+                <g>
+                  {/* Bulb: tulpină înaltă, patru frunze mari și un boboc roz închis */}
+                  <path d="M85 130 L85 76" stroke="#22c55e" strokeWidth="5.5" strokeLinecap="round" />
+                  <ellipse cx="62" cy="116" rx="20" ry="8" transform="rotate(-18 62 116)" fill="#4ade80" stroke={chosen.stroke} strokeWidth="2" />
+                  <ellipse cx="108" cy="116" rx="20" ry="8" transform="rotate(18 108 116)" fill="#4ade80" stroke={chosen.stroke} strokeWidth="2" />
+                  <ellipse cx="67" cy="95" rx="16" ry="7" transform="rotate(-30 67 95)" fill="#86efac" stroke={chosen.stroke} strokeWidth="2" />
+                  <ellipse cx="103" cy="95" rx="16" ry="7" transform="rotate(30 103 95)" fill="#86efac" stroke={chosen.stroke} strokeWidth="2" />
+                  <path d="M85 30 C108 40 110 72 85 84 C60 72 62 40 85 30 Z" fill="#f9a8d4" stroke={chosen.stroke} strokeWidth="2.2" strokeLinejoin="round" />
+                  <path d="M85 32 C80 46 80 66 85 82" fill="none" stroke="#ec4899" strokeWidth="1.5" opacity="0.6" />
+                  <path d="M68 76 Q76 70 85 84 Q94 70 102 76 Q96 86 85 86 Q74 86 68 76 Z" fill="#4ade80" stroke={chosen.stroke} strokeWidth="2" strokeLinejoin="round" />
                 </g>
               )}
               {stage >= 4 && (
@@ -716,7 +732,8 @@ const PetAvatar = memo(function PetAvatar({
           )}
 
           {(() => {
-            const faceY = avatar === 'plant' && stage >= 4 ? 54 : isPlantStage2 ? 77 : 86;
+            const faceY =
+              avatar === 'plant' && stage >= 4 ? 54 : avatar === 'plant' && stage === 3 ? 60 : isPlantStage2 ? 77 : 86;
             const eyeLeftX = isPlantStage2 ? 80 : 77;
             const eyeRightX = isPlantStage2 ? 90 : 93;
             const eyeR = isPlantStage2 ? 2.1 : 2.8;
@@ -809,9 +826,9 @@ const GreenStatBar = memo(function GreenStatBar({ label, value }) {
       <div
         style={{
           flex: 1,
-          height: 10,
+          height: 12,
           backgroundColor: '#e2e8f0',
-          border: '1px solid #334155',
+          border: '1px solid #cbd5e1',
           borderRadius: 999,
           overflow: 'hidden'
         }}
@@ -820,8 +837,9 @@ const GreenStatBar = memo(function GreenStatBar({ label, value }) {
           style={{
             width: `${pct}%`,
             height: '100%',
-            backgroundColor: '#86efac',
-            transition: 'width 0.25s ease'
+            backgroundColor: pct >= 60 ? '#4ade80' : pct >= 30 ? '#facc15' : '#f87171',
+            borderRadius: 999,
+            transition: 'width 0.25s ease, background-color 0.25s ease'
           }}
         />
       </div>
@@ -859,6 +877,7 @@ export default function App() {
   const [errorMsg, setErrorMsg] = useState('');
   const [nowTick, setNowTick] = useState(Date.now());
   const [helpOpen, setHelpOpen] = useState(false);
+  const [welcomeName, setWelcomeName] = useState(null);
 
   const soundRef = useRef(null);
   // Performanță: evită cereri de sondaj suprapuse și răspunsuri vechi care
@@ -885,6 +904,7 @@ export default function App() {
   setSelectedPetId(null);
   setShowOnboardingGuide(false);
   setAlertBanner(null);
+  setWelcomeName(null);
 }, []);
 
   useEffect(() => {
@@ -1020,7 +1040,8 @@ export default function App() {
     setPasswordInput('');
     setOwner(data.owner);
     setShowOnboardingGuide(false);
-    pushLog(`Autentificat ca ${data.owner.username}`);
+    setWelcomeName(data.isNew ? data.owner.username : null);
+    pushLog(data.isNew ? `Cont nou creat: ${data.owner.username}` : `Autentificat ca ${data.owner.username}`);
   } catch (err) {
     setErrorMsg(err.message);
   }
@@ -1049,6 +1070,7 @@ const handleCreatePet = async (e) => {
     if (isFirstPet) {
       setShowOnboardingGuide(true);
     }
+    setWelcomeName(null);
     soundRef.current.playEffect('play', muted);
     pushLog(`A apărut ${data.pet.name} (viteză x1)!`);
   } catch (err) {
@@ -1177,10 +1199,11 @@ const handlePetAction = async (petId, endpoint, body = null, logAction = true) =
     backgroundColor: theme.btnBg,
     color: theme.text,
     border: `1px solid ${theme.border}`,
-    borderRadius: 6,
+    borderRadius: 10,
     fontWeight: 600,
     cursor: 'pointer',
-    transition: 'background-color 0.25s ease, color 0.25s ease'
+    boxShadow: '0 2px 0 rgba(15, 23, 42, 0.18)',
+    transition: 'background-color 0.25s ease, color 0.25s ease, transform 0.08s ease, filter 0.15s ease'
   };
 
   const helpWidget = (
@@ -1247,7 +1270,7 @@ const handlePetAction = async (petId, endpoint, body = null, logAction = true) =
         style={{
           maxWidth: 500,
           margin: '48px auto',
-          fontFamily: 'sans-serif',
+          fontFamily: 'inherit',
           padding: '0 16px 64px',
           color: '#0f172a'
         }}
@@ -1398,7 +1421,7 @@ const playCd = cooldownLeft(activePet?.last_played_at, 5000);
 const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
 
   return (
-    <div style={{ maxWidth: 800, margin: '28px auto', fontFamily: 'sans-serif', padding: '0 16px 68px', color: theme.text }}>
+    <div style={{ maxWidth: 800, margin: '28px auto', fontFamily: 'inherit', padding: '0 16px 68px', color: theme.text }}>
       <style>{`
         @keyframes petEat {
           0%, 100% { transform: scale(1) translateY(0); }
@@ -1443,8 +1466,10 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
         .weather-snow span { animation: fallDrop 2.2s linear infinite; font-size: 14px; }
       `}</style>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <h2>Îngrijitor: {owner.username}</h2>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+        <h2 style={{ color: theme.text, margin: '0 0 8px', fontWeight: 700, transition: 'color 0.35s ease' }}>
+          🐣 Îngrijitor: {owner.username}
+        </h2>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {activePet && (
             <button onClick={() => setShowOnboardingGuide((g) => !g)} style={pastelBtnStyle}>
@@ -1472,6 +1497,36 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
           </button>
         </div>
       </div>
+
+      {welcomeName && (
+        <div
+          style={{
+            padding: '14px 16px',
+            marginBottom: 16,
+            borderRadius: 14,
+            backgroundColor: '#dcfce7',
+            border: '1px solid #86efac',
+            color: '#0f172a',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+            textAlign: 'left',
+            boxShadow: '0 6px 18px rgba(15, 23, 42, 0.08)'
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 17, fontWeight: 800, marginBottom: 2 }}>🎉 Bine ai venit, {welcomeName}!</div>
+            <div style={{ fontSize: 13.5 }}>
+              Contul tău a fost creat. Scrie mai jos un nume, alege un avatar și apasă „+ Adaugă Tamagotchi” ca să-ți
+              adopți primul prieten.
+            </div>
+          </div>
+          <button onClick={() => setWelcomeName(null)} style={{ ...pastelBtnStyle, backgroundColor: '#bbf7d0' }}>
+            ✕
+          </button>
+        </div>
+      )}
 
       {alertBanner && (
         <div
@@ -1571,7 +1626,7 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
             <li><strong>Apă:</strong> nivelul de hidratare (butonul „Apă” îl hidratează; la 0% este critic).</li>
             <li><strong>Energie:</strong> energia pentru activități (butonul „Dormi” reface energia; somnul este mai eficient când lumina este stinsă).</li>
             <li><strong>Fericire:</strong> starea de spirit și bucuria (jocul „X și 0”, „Curăță” și „Medicament” o cresc, iar expresia feței se schimbă în funcție de ea).</li>
-            <li><strong>Mizerie (0/5):</strong> crește în timp sau după masă; se curăță apăsând „Curăță”.</li>
+            <li><strong>Mizerie (0/5):</strong> crește în timp sau după masă; se curăță apăsând „Curăță”. La 5 caca, Tamagotchi-ul se îmbolnăvește: curăță mai întâi mizeria, apoi dă-i „Medicament”.</li>
             <li><strong>Vârstă și stadii (0h–180h+):</strong> crește în ore de joc și trece prin 5 stadii vizuale când îngrijirea este bună.</li>
             <li><strong>Butoane și „Oprește”:</strong> fiecare acțiune are durată și timp de așteptare, iar „Oprește” întrerupe acțiunea activă aplicând o mică penalizare (-1).</li>
             <li><strong>Lumină, Accesoriu, Vreme și Viteză timp:</strong> comută modul zi/noapte, schimbă accesoriul și anotimpul (care actualizează culorile pastelate ale paginii) și ajustează viteza (x1 la început, x10, x50).</li>
@@ -1601,8 +1656,9 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
           style={{
             position: 'relative',
             border: `1px solid ${theme.border}`,
-            borderRadius: 12,
+            borderRadius: 18,
             padding: 20,
+            boxShadow: '0 10px 30px rgba(15, 23, 42, 0.10)',
             backgroundColor: theme.cardBg,
             color: theme.text,
             transition: 'background-color 0.35s ease, color 0.35s ease'
@@ -1610,25 +1666,30 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
         >
           <button
             onClick={() => handlePetAction(activePet.id, 'lights')}
-            title="Comută lumina"
+            title={lightsOff ? 'Aprinde lumina' : 'Stinge lumina'}
+            aria-label={lightsOff ? 'Aprinde lumina' : 'Stinge lumina'}
             style={{
               position: 'absolute',
               top: 12,
               right: 12,
+              width: 44,
+              height: 44,
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 6,
-              padding: '5px 10px',
-              backgroundColor: theme.panelBg,
-              color: theme.text,
+              justifyContent: 'center',
+              padding: 0,
+              backgroundColor: lightsOff ? '#1e293b' : '#fef9c3',
               border: `1px solid ${theme.border}`,
               borderRadius: 999,
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: 'pointer'
+              fontSize: 22,
+              cursor: 'pointer',
+              boxShadow: lightsOff ? 'none' : '0 0 14px rgba(250, 204, 21, 0.7)',
+              transition: 'background-color 0.25s ease, box-shadow 0.25s ease'
             }}
           >
-            <span>{lightsOff ? '🌙 Lumină STINSĂ' : '💡 Lumină APRINSĂ'}</span>
+            <span style={{ filter: lightsOff ? 'grayscale(1) brightness(0.7)' : 'none', transition: 'filter 0.25s ease' }}>
+              💡
+            </span>
           </button>
 
           <h3 style={{ marginTop: 0, textAlign: 'center' }}>
@@ -1708,10 +1769,10 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                 style={{
                   maxWidth: 340,
                   margin: '12px auto',
-                  padding: '8px 12px',
+                  padding: '10px 14px',
                   backgroundColor: '#f8fafc',
                   border: `1px solid ${theme.border}`,
-                  borderRadius: 8
+                  borderRadius: 12
                 }}
               >
                 <GreenStatBar label="Foame" value={activePet.food} />
@@ -1862,10 +1923,12 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
 
                 {isSick && (
                   <button
+                    disabled={dirtyCount > 0}
+                    title={dirtyCount > 0 ? 'Curăță mai întâi mizeria' : 'Dă-i medicament'}
                     onClick={() => handlePetAction(activePet.id, 'medicine')}
                     style={{ ...pastelBtnStyle, backgroundColor: '#bbf7d0', color: '#0f172a' }}
                   >
-                    💊 Medicament
+                    💊 Medicament {dirtyCount > 0 ? '(curăță întâi)' : ''}
                   </button>
                 )}
               </div>
@@ -1947,7 +2010,7 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
           }}
         >
           <strong style={{ fontSize: 13 }}>Jurnal recent:</strong>
-          <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 13 }}>
+          <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 13, textAlign: 'left' }}>
             {activityLog.map((item, idx) => (
               <li key={idx}>{item}</li>
             ))}
