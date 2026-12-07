@@ -2,6 +2,9 @@
 const LOW_STAT_THRESHOLD = 3;
 const MAX_DELTA_HOURS = 5;
 const NOTIFY_COOLDOWN_MS = 60000;
+const MAX_DIRTY = 5;
+// Face caca și singur, în timp, cât e treaz (în medie de 0,6 ori pe oră de joc, adică la ~100 s pe x1)
+const POOP_PER_GAME_HOUR = 0.6;
 
 // Fără rotunjire la fiecare pas: scăderile mici de la fiecare secundă (mai ales pe x1) se pierdeau
 function clamp(val, min = 0, max = 10) {
@@ -74,8 +77,8 @@ export function simulatePet(pet, nowMs = Date.now()) {
 
       const foodDrain = isSleepingStep ? 0.12 : 0.25;
       const waterDrain = isSleepingStep ? 0.15 : 0.32;
-      // Formula din versiunea inițială: lent fără mizerie, mult mai repede cu mizerie (2-5 caca)
-      const happinessDrain = dirtyCount > 0 ? 0.18 + dirtyCount * 0.05 : 0.08;
+      // Scade lent fără mizerie și proporțional cu numărul de caca: fiecare în plus o scade cu 1% pe minut (x1)
+      const happinessDrain = 0.08 + dirtyCount * 0.1;
 
       food = clamp(food - foodDrain * dt, 0, 10);
       water = clamp(water - waterDrain * dt, 0, 10);
@@ -92,11 +95,11 @@ export function simulatePet(pet, nowMs = Date.now()) {
         energy = clamp(energy - 0.16 * dt, 0, 10);
       }
 
-      if (dirtyCount >= 4 && !isSick && Math.random() < 0.015 * dt) {
-        isSick = 1;
+      if (!isSleepingStep && dirtyCount < MAX_DIRTY && Math.random() < POOP_PER_GAME_HOUR * dt) {
+        dirtyCount += 1;
       }
       // La 5 caca se îmbolnăvește sigur
-      if (dirtyCount >= 5) isSick = 1;
+      if (dirtyCount >= MAX_DIRTY) isSick = 1;
 
       if (food >= 4 && water >= 4 && energy > 0 && !isSick) {
         age = Math.round((age + dt) * 10000) / 10000;

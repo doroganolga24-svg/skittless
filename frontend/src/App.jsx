@@ -1626,7 +1626,7 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
             <li><strong>Foame:</strong> nivelul de sațietate (butonul „Hrănește” crește foamea; dacă ajunge la 0%, Tamagotchi-ul moare).</li>
             <li><strong>Apă:</strong> nivelul de hidratare (butonul „Apă” îl hidratează; la 0% este critic).</li>
             <li><strong>Energie:</strong> energia pentru activități (butonul „Dormi” reface energia; somnul este mai eficient când lumina este stinsă).</li>
-            <li><strong>Fericire:</strong> starea de spirit și bucuria. Scade în timp, mult mai repede cu mizerie (2-5 caca). O crește câte 12,5% mâncarea, apa, „Curăță” și un joc câștigat la „X și 0” (egal +7,5%, pierdut +5%). Expresia feței se schimbă în funcție de ea, iar dacă ajunge la 0%, Tamagotchi-ul moare de tristețe.</li>
+            <li><strong>Fericire:</strong> starea de spirit și bucuria. Scade în timp, și cu cât are mai multă mizerie (1-5 caca), cu atât mai repede. O crește câte 12,5% mâncarea, apa, „Curăță” și un joc câștigat la „X și 0” (egal +7,5%, pierdut +5%). Expresia feței se schimbă în funcție de ea, iar dacă ajunge la 0%, Tamagotchi-ul moare de tristețe.</li>
             <li><strong>Mizerie (0/5):</strong> crește în timp sau după masă; se curăță apăsând „Curăță”. La 5 caca, Tamagotchi-ul se îmbolnăvește: curăță mai întâi mizeria, apoi dă-i „Medicament”.</li>
             <li><strong>Vârstă și stadii (0h–180h+):</strong> crește în ore de joc și trece prin 5 stadii vizuale când îngrijirea este bună.</li>
             <li><strong>Butoane și „Oprește”:</strong> fiecare acțiune are durată și timp de așteptare, iar „Oprește” întrerupe acțiunea activă aplicând o mică penalizare (-1).</li>

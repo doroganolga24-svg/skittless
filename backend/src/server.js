@@ -410,7 +410,7 @@ app.post('/api/pets/:id/feed', (req, res) => {
   const nextFood = Math.min(10, Math.round((pet.food + 3.5) * 10) / 10);
   const nextHappinessFeed = addHappiness(pet, HAPPINESS_GAIN.feed);
   const prevDirty = Number(pet.dirty_count || 0);
-  const nextDirty = Math.min(5, prevDirty + (Math.random() < 0.45 ? 1 : 0));
+  const nextDirty = Math.min(5, prevDirty + (Math.random() < 0.75 ? 1 : 0));
   // La a 5-a caca se îmbolnăvește
   const nextSick = nextDirty >= 5 && prevDirty < 5 ? 1 : Number(pet.is_sick || 0);
 
