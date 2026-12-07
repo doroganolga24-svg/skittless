@@ -38,21 +38,19 @@ const BUSY_DURATION_MS = {
 
 const SLEEP_GAME_HOURS = 3;
 
-// Câtă fericire dă fiecare acțiune (10 = 100%). Împărțire 50% / 50%:
-// mâncarea + apa dau împreună 25%, iar jocul câștigat + curățenia dau împreună 25%
-// (fiecare acțiune: 1,25 = 12,5% = o jumătate de inimioară). Joc egal sau pierdut și medicament: nimic.
+// Câtă fericire dă fiecare acțiune (10 = 100%) — valorile din versiunea inițială.
 const HAPPINESS_GAIN = {
-  feed: 1.25,
-  water: 1.25,
-  win: 1.25,
-  draw: 0,
-  lose: 0,
-  clean: 1.25,
-  medicine: 0
+  feed: 0,
+  water: 0,
+  win: 3,
+  draw: 2,
+  lose: 1.5,
+  clean: 1,
+  medicine: 1
 };
 
 function addHappiness(pet, gain) {
-  return Math.min(10, Math.round((Number(pet.happiness ?? 8) + gain) * 100) / 100);
+  return Math.min(10, Math.round((Number(pet.happiness ?? 8) + gain) * 10) / 10);
 }
 const SECONDS_PER_GAME_HOUR = 60;
 
@@ -410,7 +408,7 @@ app.post('/api/pets/:id/feed', (req, res) => {
   const nextFood = Math.min(10, Math.round((pet.food + 3.5) * 10) / 10);
   const nextHappinessFeed = addHappiness(pet, HAPPINESS_GAIN.feed);
   const prevDirty = Number(pet.dirty_count || 0);
-  const nextDirty = Math.min(5, prevDirty + (Math.random() < 0.75 ? 1 : 0));
+  const nextDirty = Math.min(5, prevDirty + (Math.random() < 0.45 ? 1 : 0));
   // La a 5-a caca se îmbolnăvește
   const nextSick = nextDirty >= 5 && prevDirty < 5 ? 1 : Number(pet.is_sick || 0);
 
@@ -456,8 +454,8 @@ app.post('/api/pets/:id/water', (req, res) => {
   const nowIso = new Date(nowMs).toISOString();
   const actionUntilIso = new Date(nowMs + BUSY_DURATION_MS.water).toISOString();
   const nextWater = Math.min(10, Math.round((pet.water + 3.5) * 10) / 10);
-  // Apa nu mai scade energia
-  const nextEnergy = pet.energy;
+  const maxEnergy = getMaxEnergy(pet.food, nextWater);
+  const nextEnergy = Math.min(maxEnergy, pet.energy);
   const nextHappinessWater = addHappiness(pet, HAPPINESS_GAIN.water);
 
   stmt(`
@@ -504,10 +502,7 @@ app.post('/api/pets/:id/sleep', (req, res) => {
 
   const maxEnergy = getMaxEnergy(pet.food, pet.water);
   const sleepBoost = Number(pet.lights_off) === 1 ? 3.2 : 2.0;
-  const nextEnergy =
-    pet.energy < maxEnergy
-      ? Math.min(maxEnergy, Math.round((pet.energy + sleepBoost) * 10) / 10)
-      : pet.energy;
+  const nextEnergy = Math.min(maxEnergy, Math.round((pet.energy + sleepBoost) * 10) / 10);
 
   stmt(`
     UPDATE pets

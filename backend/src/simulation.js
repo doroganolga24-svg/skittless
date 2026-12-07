@@ -2,26 +2,17 @@
 const LOW_STAT_THRESHOLD = 3;
 const MAX_DELTA_HOURS = 5;
 const NOTIFY_COOLDOWN_MS = 60000;
-const MAX_DIRTY = 5;
-// Cât de des face caca singur (în medie, de câte ori pe oră de joc cât e treaz)
-const POOP_PER_GAME_HOUR = 0.4;
 
 function clamp(val, min = 0, max = 10) {
-  return Math.min(max, Math.max(min, val));
-}
-
-// Rotunjim doar la final, nu la fiecare pas (altfel schimbările mici se pierd pe x1)
-function round4(val) {
-  return Math.round(val * 10000) / 10000;
+  return Math.round(Math.min(max, Math.max(min, val)) * 100) / 100;
 }
 
 export function getMaxEnergy(food, water) {
   const f = Number(food);
   const w = Number(water);
 
-  // Bine hrănit și hidratat → poate dormi până la 100%
-  if (f >= 8 && w >= 8) return 10;
-  if (f >= 5 && w >= 5) return 8.5;
+  if (f >= 10 && w >= 10) return 10;
+  if (f >= 8 && w >= 8) return 8.5;
   return 7;
 }
 
@@ -77,9 +68,7 @@ export function simulatePet(pet, nowMs = Date.now()) {
 
       const foodDrain = isSleepingStep ? 0.12 : 0.25;
       const waterDrain = isSleepingStep ? 0.15 : 0.32;
-      // Ca în Tamagotchi original: inimioarele de fericire scad în același ritm ca cele de foame.
-      // Fiecare caca nelămurită îl face mai nemulțumit.
-      const happinessDrain = foodDrain + dirtyCount * 0.05;
+      const happinessDrain = dirtyCount > 0 ? 0.18 + dirtyCount * 0.05 : 0.08;
 
       food = clamp(food - foodDrain * dt, 0, 10);
       water = clamp(water - waterDrain * dt, 0, 10);
@@ -87,21 +76,21 @@ export function simulatePet(pet, nowMs = Date.now()) {
 
       if (isSleepingStep) {
         const sleepRate = Number(pet.lights_off) === 1 ? 1.8 : 1.1;
-        // Plafonul limitează doar creșterea prin somn; nu mai trage energia în jos
-        const maxEnergy = getMaxEnergy(food, water);
-        if (energy < maxEnergy) {
-          energy = clamp(Math.min(maxEnergy, energy + sleepRate * dt), 0, 10);
-        }
+        energy = clamp(energy + sleepRate * dt, 0, 10);
       } else {
         energy = clamp(energy - 0.16 * dt, 0, 10);
       }
 
-      // Face caca și singur, în timp (nu doar după masă)
-      if (!isSleepingStep && dirtyCount < MAX_DIRTY && Math.random() < POOP_PER_GAME_HOUR * dt) {
-        dirtyCount += 1;
-        // La 5 caca se îmbolnăvește
-        if (dirtyCount >= MAX_DIRTY) isSick = 1;
+      const maxEnergy = getMaxEnergy(food, water);
+      if (energy > maxEnergy) {
+        energy = clamp(maxEnergy, 0, 10);
       }
+
+      if (dirtyCount >= 4 && !isSick && Math.random() < 0.015 * dt) {
+        isSick = 1;
+      }
+      // La 5 caca se îmbolnăvește sigur
+      if (dirtyCount >= 5) isSick = 1;
 
       if (food >= 4 && water >= 4 && energy > 0 && !isSick) {
         age = Math.round((age + dt) * 10000) / 10000;
@@ -122,10 +111,10 @@ export function simulatePet(pet, nowMs = Date.now()) {
   const updatedPet = {
     ...pet,
     age,
-    food: round4(food),
-    water: round4(water),
-    energy: round4(energy),
-    happiness: round4(happiness),
+    food,
+    water,
+    energy,
+    happiness,
     dirty_count: dirtyCount,
     is_sick: isSick,
     is_dead: isDead ? 1 : 0,
