@@ -68,11 +68,13 @@ export function simulatePet(pet, nowMs = Date.now()) {
 
       const foodDrain = isSleepingStep ? 0.12 : 0.25;
       const waterDrain = isSleepingStep ? 0.15 : 0.32;
+      // Formula din versiunea inițială: lent fără mizerie, mult mai repede cu mizerie (2-5 caca)
       const happinessDrain = dirtyCount > 0 ? 0.18 + dirtyCount * 0.05 : 0.08;
 
       food = clamp(food - foodDrain * dt, 0, 10);
       water = clamp(water - waterDrain * dt, 0, 10);
-      happiness = clamp(happiness - happinessDrain * dt, 0, 10);
+      // Fără rotunjire la fiecare pas (altfel scăderea mică de la fiecare secundă se pierdea)
+      happiness = Math.max(0, happiness - happinessDrain * dt);
 
       if (isSleepingStep) {
         const sleepRate = Number(pet.lights_off) === 1 ? 1.8 : 1.1;
@@ -114,7 +116,7 @@ export function simulatePet(pet, nowMs = Date.now()) {
     food,
     water,
     energy,
-    happiness,
+    happiness: Math.round(happiness * 10000) / 10000,
     dirty_count: dirtyCount,
     is_sick: isSick,
     is_dead: isDead ? 1 : 0,

@@ -38,19 +38,21 @@ const BUSY_DURATION_MS = {
 
 const SLEEP_GAME_HOURS = 3;
 
-// Câtă fericire dă fiecare acțiune (10 = 100%) — valorile din versiunea inițială.
+// Câtă fericire dă fiecare acțiune (10 = 100%). Împărțire 50% / 50%:
+// mâncarea + apa dau împreună 25%, iar jocul câștigat + curățenia dau împreună 25%
+// (fiecare acțiune: 1,25 = 12,5%). Jocul dă mereu fericire, mai puțină dacă pierzi. Medicament: nimic.
 const HAPPINESS_GAIN = {
-  feed: 0,
-  water: 0,
-  win: 3,
-  draw: 2,
-  lose: 1.5,
-  clean: 1,
-  medicine: 1
+  feed: 1.25,
+  water: 1.25,
+  win: 1.25,
+  draw: 0.75,
+  lose: 0.5,
+  clean: 1.25,
+  medicine: 0
 };
 
 function addHappiness(pet, gain) {
-  return Math.min(10, Math.round((Number(pet.happiness ?? 8) + gain) * 10) / 10);
+  return Math.min(10, Math.round((Number(pet.happiness ?? 8) + gain) * 100) / 100);
 }
 const SECONDS_PER_GAME_HOUR = 60;
 
