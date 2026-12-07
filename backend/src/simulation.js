@@ -77,7 +77,9 @@ export function simulatePet(pet, nowMs = Date.now()) {
 
       const foodDrain = isSleepingStep ? 0.12 : 0.25;
       const waterDrain = isSleepingStep ? 0.15 : 0.32;
-      const happinessDrain = dirtyCount > 0 ? 0.18 + dirtyCount * 0.05 : 0.08;
+      // Ca în Tamagotchi original: inimioarele de fericire scad în același ritm ca cele de foame.
+      // Fiecare caca nelămurită îl face mai nemulțumit.
+      const happinessDrain = foodDrain + dirtyCount * 0.05;
 
       food = clamp(food - foodDrain * dt, 0, 10);
       water = clamp(water - waterDrain * dt, 0, 10);

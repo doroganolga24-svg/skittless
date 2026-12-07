@@ -38,17 +38,18 @@ const BUSY_DURATION_MS = {
 
 const SLEEP_GAME_HOURS = 3;
 
-// Câtă fericire dă fiecare acțiune (10 = 100%), după modelul Tamagotchi original:
-// fericirea are 4 inimioare (1 inimioară = 2,5 = 25%); un joc câștigat umple 1 inimioară,
-// masa normală nu dă fericire (aici doar puțin: 2,5%), curățenia și medicamentul ajută puțin.
+// Câtă fericire dă fiecare acțiune (10 = 100%), după Tamagotchi original:
+// fericirea are 4 inimioare (1 inimioară = 2,5 = 25%). Doar jocul câștigat o umple cu o inimioară;
+// masa, apa, curățenia și medicamentul NU dau fericire (curățenia o ajută indirect: oprește scăderea
+// suplimentară cauzată de mizerie). Un joc pierdut sau egal nu dă nimic.
 const HAPPINESS_GAIN = {
-  feed: 0.25,
-  water: 0.25,
+  feed: 0,
+  water: 0,
   win: 2.5,
-  draw: 1,
+  draw: 0,
   lose: 0,
-  clean: 0.5,
-  medicine: 0.5
+  clean: 0,
+  medicine: 0
 };
 
 function addHappiness(pet, gain) {
