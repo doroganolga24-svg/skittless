@@ -456,8 +456,7 @@ app.post('/api/pets/:id/water', (req, res) => {
   const nowIso = new Date(nowMs).toISOString();
   const actionUntilIso = new Date(nowMs + BUSY_DURATION_MS.water).toISOString();
   const nextWater = Math.min(10, Math.round((pet.water + 3.5) * 10) / 10);
-  const maxEnergy = getMaxEnergy(pet.food, nextWater);
-  const nextEnergy = Math.min(maxEnergy, pet.energy);
+  const nextEnergy = pet.energy; // apa nu mai scade energia
   const nextHappinessWater = addHappiness(pet, HAPPINESS_GAIN.water);
 
   stmt(`
@@ -504,7 +503,10 @@ app.post('/api/pets/:id/sleep', (req, res) => {
 
   const maxEnergy = getMaxEnergy(pet.food, pet.water);
   const sleepBoost = Number(pet.lights_off) === 1 ? 3.2 : 2.0;
-  const nextEnergy = Math.min(maxEnergy, Math.round((pet.energy + sleepBoost) * 10) / 10);
+  const nextEnergy =
+    pet.energy < maxEnergy
+      ? Math.min(maxEnergy, Math.round((pet.energy + sleepBoost) * 10) / 10)
+      : pet.energy;
 
   stmt(`
     UPDATE pets

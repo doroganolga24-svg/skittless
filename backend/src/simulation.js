@@ -3,16 +3,22 @@ const LOW_STAT_THRESHOLD = 3;
 const MAX_DELTA_HOURS = 5;
 const NOTIFY_COOLDOWN_MS = 60000;
 
+// Fără rotunjire la fiecare pas: scăderile mici de la fiecare secundă (mai ales pe x1) se pierdeau
 function clamp(val, min = 0, max = 10) {
-  return Math.round(Math.min(max, Math.max(min, val)) * 100) / 100;
+  return Math.min(max, Math.max(min, val));
+}
+
+function round4(val) {
+  return Math.round(val * 10000) / 10000;
 }
 
 export function getMaxEnergy(food, water) {
   const f = Number(food);
   const w = Number(water);
 
-  if (f >= 10 && w >= 10) return 10;
-  if (f >= 8 && w >= 8) return 8.5;
+  // Plafonul limitează doar cât poate crește energia prin somn (nu o mai trage în jos)
+  if (f >= 8 && w >= 8) return 10;
+  if (f >= 5 && w >= 5) return 8.5;
   return 7;
 }
 
@@ -78,14 +84,12 @@ export function simulatePet(pet, nowMs = Date.now()) {
 
       if (isSleepingStep) {
         const sleepRate = Number(pet.lights_off) === 1 ? 1.8 : 1.1;
-        energy = clamp(energy + sleepRate * dt, 0, 10);
+        const maxEnergy = getMaxEnergy(food, water);
+        if (energy < maxEnergy) {
+          energy = clamp(Math.min(maxEnergy, energy + sleepRate * dt), 0, 10);
+        }
       } else {
         energy = clamp(energy - 0.16 * dt, 0, 10);
-      }
-
-      const maxEnergy = getMaxEnergy(food, water);
-      if (energy > maxEnergy) {
-        energy = clamp(maxEnergy, 0, 10);
       }
 
       if (dirtyCount >= 4 && !isSick && Math.random() < 0.015 * dt) {
@@ -113,10 +117,10 @@ export function simulatePet(pet, nowMs = Date.now()) {
   const updatedPet = {
     ...pet,
     age,
-    food,
-    water,
-    energy,
-    happiness: Math.round(happiness * 10000) / 10000,
+    food: round4(food),
+    water: round4(water),
+    energy: round4(energy),
+    happiness: round4(happiness),
     dirty_count: dirtyCount,
     is_sick: isSick,
     is_dead: isDead ? 1 : 0,
