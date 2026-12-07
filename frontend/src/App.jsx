@@ -1114,9 +1114,9 @@ const handlePetAction = async (petId, endpoint, body = null, logAction = true) =
 
   if (logAction) {
     if (endpoint === 'clean') {
-      pushLog('Ai curățat mizeria (+1 fericire)');
+      pushLog('Ai curățat mizeria');
     } else if (endpoint === 'medicine') {
-      pushLog('Ai administrat medicament (+1 fericire)');
+      pushLog('Ai administrat medicament');
     } else if (endpoint === 'lights') {
       pushLog(data.pet.lights_off ? 'Ai stins lumina (mod seară)' : 'Ai aprins lumina (mod zi)');
     } else if (endpoint === 'stop') {

@@ -37,6 +37,23 @@ const BUSY_DURATION_MS = {
 };
 
 const SLEEP_GAME_HOURS = 3;
+
+// Câtă fericire dă fiecare acțiune (10 = 100%), după modelul Tamagotchi original:
+// fericirea are 4 inimioare (1 inimioară = 2,5 = 25%); un joc câștigat umple 1 inimioară,
+// masa normală nu dă fericire (aici doar puțin: 2,5%), curățenia și medicamentul ajută puțin.
+const HAPPINESS_GAIN = {
+  feed: 0.25,
+  water: 0.25,
+  win: 2.5,
+  draw: 1,
+  lose: 0,
+  clean: 0.5,
+  medicine: 0.5
+};
+
+function addHappiness(pet, gain) {
+  return Math.min(10, Math.round((Number(pet.happiness ?? 8) + gain) * 100) / 100);
+}
 const SECONDS_PER_GAME_HOUR = 60;
 
 const ALLOWED_ACCESSORIES = [
@@ -391,7 +408,7 @@ app.post('/api/pets/:id/feed', (req, res) => {
   const nowIso = new Date(nowMs).toISOString();
   const actionUntilIso = new Date(nowMs + BUSY_DURATION_MS.feed).toISOString();
   const nextFood = Math.min(10, Math.round((pet.food + 3.5) * 10) / 10);
-  const nextHappinessFeed = Math.min(10, Math.round((Number(pet.happiness ?? 8) + 1) * 10) / 10);
+  const nextHappinessFeed = addHappiness(pet, HAPPINESS_GAIN.feed);
   const prevDirty = Number(pet.dirty_count || 0);
   const nextDirty = Math.min(5, prevDirty + (Math.random() < 0.75 ? 1 : 0));
   // La a 5-a caca se îmbolnăvește
@@ -441,7 +458,7 @@ app.post('/api/pets/:id/water', (req, res) => {
   const nextWater = Math.min(10, Math.round((pet.water + 3.5) * 10) / 10);
   // Apa nu mai scade energia
   const nextEnergy = pet.energy;
-  const nextHappinessWater = Math.min(10, Math.round((Number(pet.happiness ?? 8) + 1) * 10) / 10);
+  const nextHappinessWater = addHappiness(pet, HAPPINESS_GAIN.water);
 
   stmt(`
     UPDATE pets
@@ -533,13 +550,13 @@ app.post('/api/pets/:id/play', (req, res) => {
 
   // Rezultatul vine din jocul X și 0 de pe client: win | draw | lose
   const result = ['win', 'draw', 'lose'].includes(req.body?.result) ? req.body.result : 'lose';
-  const happinessGain = result === 'win' ? 3 : result === 'draw' ? 2 : 1.5;
+  const happinessGain = HAPPINESS_GAIN[result];
 
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
   const actionUntilIso = new Date(nowMs + BUSY_DURATION_MS.play).toISOString();
 
-  const nextHappiness = Math.min(10, Math.round((Number(pet.happiness ?? 8) + happinessGain) * 10) / 10);
+  const nextHappiness = addHappiness(pet, happinessGain);
   const nextFood = Math.max(0, Math.round((Number(pet.food) - 0.5) * 10) / 10);
   const nextEnergy = Math.max(0, Math.round((Number(pet.energy) - 0.5) * 10) / 10);
   const isDead = nextFood <= 0 || nextEnergy <= 0 ? 1 : 0;
@@ -586,7 +603,7 @@ app.post('/api/pets/:id/clean', (req, res) => {
 
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
-  const nextHappiness = Math.min(10, Math.round((Number(pet.happiness ?? 8) + 1) * 10) / 10);
+  const nextHappiness = addHappiness(pet, HAPPINESS_GAIN.clean);
 
   stmt(`
     UPDATE pets
@@ -622,7 +639,7 @@ app.post('/api/pets/:id/medicine', (req, res) => {
 
   const nowMs = Date.now();
   const nowIso = new Date(nowMs).toISOString();
-  const nextHappiness = Math.min(10, Math.round((Number(pet.happiness ?? 8) + 1) * 10) / 10);
+  const nextHappiness = addHappiness(pet, HAPPINESS_GAIN.medicine);
 
   stmt(`
     UPDATE pets
