@@ -77,8 +77,8 @@ export function simulatePet(pet, nowMs = Date.now()) {
 
       const foodDrain = isSleepingStep ? 0.12 : 0.25;
       const waterDrain = isSleepingStep ? 0.15 : 0.32;
-      // Scade lent fără mizerie și proporțional cu numărul de caca: fiecare în plus o scade cu 1% pe minut (x1)
-      const happinessDrain = 0.08 + dirtyCount * 0.1;
+      // Scade lent fără mizerie și proporțional cu numărul de caca: fiecare în plus o scade cu 2% pe minut (x1)
+      const happinessDrain = 0.08 + dirtyCount * 0.2;
 
       food = clamp(food - foodDrain * dt, 0, 10);
       water = clamp(water - waterDrain * dt, 0, 10);
