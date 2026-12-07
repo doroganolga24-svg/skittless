@@ -301,7 +301,7 @@ app.post('/api/pets', (req, res) => {
     food: 10,
     water: 10,
     energy: 10,
-    happiness: 8,
+    happiness: 10,
     dirty_count: 0,
     is_sick: 0,
     lights_off: 0,
@@ -759,7 +759,7 @@ app.post('/api/pets/:id/revive', (req, res) => {
 
   stmt(`
     UPDATE pets
-    SET name = ?, avatar = ?, age = 0, food = 10, water = 10, energy = 10, happiness = 8,
+    SET name = ?, avatar = ?, age = 0, food = 10, water = 10, energy = 10, happiness = 10,
         dirty_count = 0, is_sick = 0, lights_off = 0, time_speed = 1,
         is_dead = 0, death_notified = 0, is_sleeping = 0, sleep_until = NULL,
         active_action = NULL, action_until = NULL,

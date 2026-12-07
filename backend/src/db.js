@@ -27,7 +27,7 @@ db.exec(`
     food REAL NOT NULL DEFAULT 10,
     water REAL NOT NULL DEFAULT 10,
     energy REAL NOT NULL DEFAULT 10,
-    happiness REAL NOT NULL DEFAULT 8,
+    happiness REAL NOT NULL DEFAULT 10,
     dirty_count INTEGER NOT NULL DEFAULT 0,
     is_sick INTEGER NOT NULL DEFAULT 0,
     lights_off INTEGER NOT NULL DEFAULT 0,
@@ -56,7 +56,7 @@ db.exec(`
 // Migrări pentru baze de date create cu versiuni mai vechi
 const extraColumns = [
   'ALTER TABLE owners ADD COLUMN password_hash TEXT',
-  'ALTER TABLE pets ADD COLUMN happiness REAL NOT NULL DEFAULT 8',
+  'ALTER TABLE pets ADD COLUMN happiness REAL NOT NULL DEFAULT 10',
   'ALTER TABLE pets ADD COLUMN dirty_count INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE pets ADD COLUMN is_sick INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE pets ADD COLUMN lights_off INTEGER NOT NULL DEFAULT 0',
