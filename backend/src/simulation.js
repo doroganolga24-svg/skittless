@@ -5,6 +5,8 @@ const NOTIFY_COOLDOWN_MS = 60000;
 const MAX_DIRTY = 5;
 // Cât de des face caca singur (în medie, de câte ori pe oră de joc cât e treaz)
 const POOP_PER_GAME_HOUR = 0.4;
+// Cât crește fericirea pe oră de joc când toate nevoile sunt îndeplinite
+const HAPPINESS_GAIN_WELL_CARED = 0.6;
 
 function clamp(val, min = 0, max = 10) {
   return Math.min(max, Math.max(min, val));
@@ -81,7 +83,13 @@ export function simulatePet(pet, nowMs = Date.now()) {
 
       food = clamp(food - foodDrain * dt, 0, 10);
       water = clamp(water - waterDrain * dt, 0, 10);
-      happiness = clamp(happiness - happinessDrain * dt, 0, 10);
+      // Bine îngrijit (sătul, hidratat, odihnit, curat, sănătos) → fericirea crește singură
+      const wellCared = food >= 7 && water >= 7 && energy >= 7 && dirtyCount === 0 && !isSick;
+      if (wellCared) {
+        happiness = clamp(happiness + HAPPINESS_GAIN_WELL_CARED * dt, 0, 10);
+      } else {
+        happiness = clamp(happiness - happinessDrain * dt, 0, 10);
+      }
 
       if (isSleepingStep) {
         const sleepRate = Number(pet.lights_off) === 1 ? 1.8 : 1.1;
@@ -105,7 +113,7 @@ export function simulatePet(pet, nowMs = Date.now()) {
         age = Math.round((age + dt) * 10000) / 10000;
       }
 
-      if (food <= 0 || water <= 0 || energy <= 0) {
+      if (food <= 0 || water <= 0 || energy <= 0 || happiness <= 0) {
         isDead = 1;
         break;
       }
@@ -148,7 +156,9 @@ export function buildNotification(pet, nowMs = Date.now()) {
       body:
         Number(pet.energy) <= 0
           ? `${pet.name} a murit din cauza epuizării.`
-          : `Statisticile lui ${pet.name} au ajuns la 0.`
+          : Number(pet.happiness) <= 0
+            ? `${pet.name} a murit de tristețe (fericirea a ajuns la 0).`
+            : `Statisticile lui ${pet.name} au ajuns la 0.`
     };
   }
 

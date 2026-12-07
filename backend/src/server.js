@@ -391,6 +391,7 @@ app.post('/api/pets/:id/feed', (req, res) => {
   const nowIso = new Date(nowMs).toISOString();
   const actionUntilIso = new Date(nowMs + BUSY_DURATION_MS.feed).toISOString();
   const nextFood = Math.min(10, Math.round((pet.food + 3.5) * 10) / 10);
+  const nextHappinessFeed = Math.min(10, Math.round((Number(pet.happiness ?? 8) + 1) * 10) / 10);
   const prevDirty = Number(pet.dirty_count || 0);
   const nextDirty = Math.min(5, prevDirty + (Math.random() < 0.75 ? 1 : 0));
   // La a 5-a caca se îmbolnăvește
@@ -398,14 +399,15 @@ app.post('/api/pets/:id/feed', (req, res) => {
 
   stmt(`
     UPDATE pets
-    SET food = ?, dirty_count = ?, is_sick = ?, active_action = 'feed', action_until = ?, last_fed_at = ?
+    SET food = ?, happiness = ?, dirty_count = ?, is_sick = ?, active_action = 'feed', action_until = ?, last_fed_at = ?
     WHERE id = ?
-  `).run(nextFood, nextDirty, nextSick, actionUntilIso, nowIso, pet.id);
+  `).run(nextFood, nextHappinessFeed, nextDirty, nextSick, actionUntilIso, nowIso, pet.id);
 
   res.json({
     pet: {
       ...pet,
       food: nextFood,
+      happiness: nextHappinessFeed,
       dirty_count: nextDirty,
       is_sick: nextSick,
       active_action: 'feed',
@@ -439,18 +441,20 @@ app.post('/api/pets/:id/water', (req, res) => {
   const nextWater = Math.min(10, Math.round((pet.water + 3.5) * 10) / 10);
   // Apa nu mai scade energia
   const nextEnergy = pet.energy;
+  const nextHappinessWater = Math.min(10, Math.round((Number(pet.happiness ?? 8) + 1) * 10) / 10);
 
   stmt(`
     UPDATE pets
-    SET water = ?, energy = ?, active_action = 'water', action_until = ?, last_watered_at = ?
+    SET water = ?, energy = ?, happiness = ?, active_action = 'water', action_until = ?, last_watered_at = ?
     WHERE id = ?
-  `).run(nextWater, nextEnergy, actionUntilIso, nowIso, pet.id);
+  `).run(nextWater, nextEnergy, nextHappinessWater, actionUntilIso, nowIso, pet.id);
 
   res.json({
     pet: {
       ...pet,
       water: nextWater,
       energy: nextEnergy,
+      happiness: nextHappinessWater,
       active_action: 'water',
       action_until: actionUntilIso,
       last_watered_at: nowIso

@@ -1404,7 +1404,7 @@ const handlePetAction = async (petId, endpoint, body = null, logAction = true) =
   const hasLowStat =
     activePet &&
     !activePet.is_dead &&
-    (activePet.food < 3 || activePet.water < 3 || activePet.energy < 3);
+    (activePet.food < 3 || activePet.water < 3 || activePet.energy < 3 || Number(activePet.happiness ?? 8) < 3);
 
   const isSleeping = activeAction === 'sleep';
   const isBusy = Boolean(activeAction);
@@ -1625,7 +1625,7 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
             <li><strong>Foame:</strong> nivelul de sațietate (butonul „Hrănește” crește foamea; dacă ajunge la 0%, Tamagotchi-ul moare).</li>
             <li><strong>Apă:</strong> nivelul de hidratare (butonul „Apă” îl hidratează; la 0% este critic).</li>
             <li><strong>Energie:</strong> energia pentru activități (butonul „Dormi” reface energia; somnul este mai eficient când lumina este stinsă).</li>
-            <li><strong>Fericire:</strong> starea de spirit și bucuria (jocul „X și 0”, „Curăță” și „Medicament” o cresc, iar expresia feței se schimbă în funcție de ea).</li>
+            <li><strong>Fericire:</strong> starea de spirit și bucuria. O cresc jocul „X și 0”, mâncarea, apa, „Curăță” și „Medicament”, iar când toate nevoile sunt îndeplinite (sătul, hidratat, odihnit, curat) crește și singură. Expresia feței se schimbă în funcție de ea, iar dacă ajunge la 0%, Tamagotchi-ul moare de tristețe.</li>
             <li><strong>Mizerie (0/5):</strong> crește în timp sau după masă; se curăță apăsând „Curăță”. La 5 caca, Tamagotchi-ul se îmbolnăvește: curăță mai întâi mizeria, apoi dă-i „Medicament”.</li>
             <li><strong>Vârstă și stadii (0h–180h+):</strong> crește în ore de joc și trece prin 5 stadii vizuale când îngrijirea este bună.</li>
             <li><strong>Butoane și „Oprește”:</strong> fiecare acțiune are durată și timp de așteptare, iar „Oprește” întrerupe acțiunea activă aplicând o mică penalizare (-1).</li>
@@ -1854,7 +1854,7 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                     onClick={() => handlePetAction(activePet.id, 'feed')}
                     style={pastelBtnStyle}
                   >
-                    🍖 Hrănește (+3,5 foame)
+                    🍖 Hrănește (+3,5 foame, +1 fericire)
                     {activeAction === 'feed' ? ' (Mănâncă...)' : feedCd > 0 ? ` (${feedCd}s)` : ''}
                   </button>
                   {activeAction === 'feed' && (
@@ -1873,7 +1873,7 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                     onClick={() => handlePetAction(activePet.id, 'water')}
                     style={pastelBtnStyle}
                   >
-                    💧 Apă (+3,5 apă)
+                    💧 Apă (+3,5 apă, +1 fericire)
                     {activeAction === 'water' ? ' (Bea...)' : waterCd > 0 ? ` (${waterCd}s)` : ''}
                   </button>
                   {activeAction === 'water' && (
