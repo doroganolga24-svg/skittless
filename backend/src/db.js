@@ -65,6 +65,21 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_history_pet ON pet_history(pet_id, id);
 
+  -- Jurnalul de activitate al fiecărui proprietar (ce a făcut, când): rămâne salvat după reîncărcare/repornire
+  CREATE TABLE IF NOT EXISTS journal (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    text TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_journal_owner ON journal(owner_id, id);
+
+  -- Setări persistente (ex. secretul pentru token-uri, ca să rămâi conectat după repornirea serverului)
+  CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
 `);
 
 // Migrări pentru baze de date create cu versiuni mai vechi

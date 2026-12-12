@@ -619,162 +619,71 @@ const PetAvatar = memo(function PetAvatar({
             transition: 'transform 0.3s ease'
           }}
         >
-          {avatar === 'dust_bunny' && (() => {
-            // Fir de praf: 0 bilă netedă → 1 puf cu smocuri → 2 mai pufos + urechi → 3 picioare + obrajori → 4 stea + mărit
-            const bodyR = 22 + stage * 3.6;
-            const tufts = [0, 6, 8, 10, 12][stage];
-            const tuftR = 4.5 + stage * 1.5;
-            const sw = 2 + stage * 0.25;
-            return (
-              <g fill={fillColor} stroke={chosen.stroke} strokeWidth={sw} strokeLinejoin="round">
-                {stage >= 2 && (
-                  <>
-                    <ellipse cx={85 - bodyR * 0.55} cy={86 - bodyR * 0.92} rx={5 + stage} ry={8 + stage * 1.5} transform={`rotate(-18 ${85 - bodyR * 0.55} ${86 - bodyR * 0.92})`} />
-                    <ellipse cx={85 + bodyR * 0.55} cy={86 - bodyR * 0.92} rx={5 + stage} ry={8 + stage * 1.5} transform={`rotate(18 ${85 + bodyR * 0.55} ${86 - bodyR * 0.92})`} />
-                  </>
-                )}
-                {stage >= 3 && (
-                  <>
-                    <ellipse cx={85 - bodyR * 0.5} cy={86 + bodyR * 0.95} rx={9} ry={5.5} />
-                    <ellipse cx={85 + bodyR * 0.5} cy={86 + bodyR * 0.95} rx={9} ry={5.5} />
-                  </>
-                )}
-                {Array.from({ length: tufts }).map((_, i) => {
-                  const ang = (i / tufts) * Math.PI * 2 + (stage % 2) * 0.25;
-                  return (
-                    <circle
-                      key={i}
-                      cx={85 + (bodyR - 1) * Math.cos(ang)}
-                      cy={86 + (bodyR - 1) * Math.sin(ang)}
-                      r={tuftR}
-                    />
-                  );
-                })}
-                <circle cx="85" cy="86" r={bodyR} />
-                {stage >= 3 && (
-                  <g stroke="none" fill="#f9a8d4" opacity="0.75">
-                    <ellipse cx={85 - bodyR * 0.5} cy="94" rx="6" ry="3.6" />
-                    <ellipse cx={85 + bodyR * 0.5} cy="94" rx="6" ry="3.6" />
-                  </g>
-                )}
-                {stage >= 4 && (
-                  <polygon
-                    points="85,22 88,31 97,34 88,37 85,46 82,37 73,34 82,31"
-                    fill="#fde047"
-                    stroke={chosen.stroke}
-                    strokeWidth="1.6"
-                  />
-                )}
-              </g>
-            );
-          })()}
+          {avatar === 'dust_bunny' && (
+            <g fill={fillColor} stroke={chosen.stroke} strokeWidth={2 + stage * 0.3} strokeLinejoin="round">
+              <circle cx={85 - (22 + stage * 2.5)} cy="86" r={5.5 + stage * 1.1} />
+              <circle cx={85 + (22 + stage * 2.5)} cy="86" r={5.5 + stage * 1.1} />
+              <circle cx="64" cy={86 - (18 + stage * 2)} r={5.5 + stage * 1} />
+              <circle cx="106" cy={86 - (18 + stage * 2)} r={5.5 + stage * 1} />
+              {stage >= 1 && (
+                <>
+                  <circle cx="85" cy={86 - (23 + stage * 2.2)} r={6 + stage * 1.1} />
+                  <circle cx="62" cy={86 + (18 + stage * 1.8)} r={5.5 + stage} />
+                  <circle cx="108" cy={86 + (18 + stage * 1.8)} r={5.5 + stage} />
+                </>
+              )}
+              {stage >= 2 && (
+                <>
+                  <circle cx={85 - (25 + stage * 2.4)} cy="68" r={6 + stage} />
+                  <circle cx={85 + (25 + stage * 2.4)} cy="68" r={6 + stage} />
+                </>
+              )}
+              {stage >= 3 && (
+                <>
+                  <circle cx="85" cy={86 + (23 + stage * 2)} r={6.5 + stage} />
+                  <circle cx={85 - (24 + stage * 2.2)} cy="104" r={6 + stage * 0.9} />
+                  <circle cx={85 + (24 + stage * 2.2)} cy="104" r={6 + stage * 0.9} />
+                </>
+              )}
+              {stage >= 4 && (
+                <>
+                  <circle cx="56" cy="58" r={6 + stage * 0.8} />
+                  <circle cx="114" cy="58" r={6 + stage * 0.8} />
+                </>
+              )}
+              <circle cx="85" cy="86" r={25 + stage * 2.8} />
+            </g>
+          )}
 
-          {avatar === 'snowflake' && (() => {
-            // Fulg: 0 cristal mic cu spițe → 1 ramuri → 2 ramuri duble → 3 vârfuri de cristal → 4 inel și scântei
-            const coreR = 9 + stage * 2;
-            const outer = 25 + stage * 7;
-            const pairs = [0, 1, 2, 2, 3][stage];
-            const branchLen = 7 + stage * 1.6;
-            const w = 2 + stage * 0.35;
-            const spokes = Array.from({ length: pairs }).map((_, k) => coreR + (outer - coreR) * (0.38 + 0.22 * k));
-            return (
-              <g strokeLinecap="round" strokeLinejoin="round">
-                {stage >= 4 && (
-                  <polygon
-                    points={Array.from({ length: 6 }).map((_, i) => {
-                      const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
-                      const r = outer * 0.62;
-                      return `${(85 + r * Math.cos(a)).toFixed(1)},${(85 + r * Math.sin(a)).toFixed(1)}`;
-                    }).join(' ')}
-                    fill="none"
-                    stroke={fillColor}
-                    strokeWidth="2"
-                    opacity="0.8"
-                  />
-                )}
-                {[0, 60, 120, 180, 240, 300].map((angle) => (
-                  <g key={angle} transform={`rotate(${angle} 85 85)`}>
-                    <line x1="85" y1={85 - coreR} x2="85" y2={85 - outer} stroke={fillColor} strokeWidth={w} />
-                    {spokes.map((d, k) => (
-                      <g key={k}>
-                        <line x1="85" y1={85 - d} x2={85 - branchLen * 0.75} y2={85 - d - branchLen * 0.8} stroke={fillColor} strokeWidth={w * 0.75} />
-                        <line x1="85" y1={85 - d} x2={85 + branchLen * 0.75} y2={85 - d - branchLen * 0.8} stroke={fillColor} strokeWidth={w * 0.75} />
-                      </g>
-                    ))}
-                    {stage >= 3 && (
-                      <polygon
-                        points={`85,${85 - outer - 7} 89,${85 - outer} 85,${85 - outer + 4} 81,${85 - outer}`}
-                        fill={fillColor}
-                        stroke={chosen.stroke}
-                        strokeWidth="1.2"
-                      />
-                    )}
-                  </g>
-                ))}
-                <circle cx="85" cy="85" r={coreR} fill="#e0f2fe" stroke={chosen.stroke} strokeWidth="2.2" />
-                {stage >= 4 && (
-                  <g fill="#fde047" stroke={chosen.stroke} strokeWidth="1.2">
-                    <polygon points="30,34 32,40 38,42 32,44 30,50 28,44 22,42 28,40" />
-                    <polygon points="140,126 142,131 147,133 142,135 140,140 138,135 133,133 138,131" />
-                  </g>
-                )}
-              </g>
-            );
-          })()}
+          {avatar === 'snowflake' && (
+            <g stroke={fillColor} strokeLinecap="round" strokeLinejoin="round">
+              <circle
+                cx="85"
+                cy="85"
+                r={14 + stage * 2.2}
+                fill={isSick || isDead || lowStat ? fillColor : '#e0f2fe'}
+                stroke={chosen.stroke}
+                strokeWidth="2.2"
+              />
+              {[0, 60, 120, 180, 240, 300].map((angle) => (
+                <g key={angle} transform={`rotate(${angle} 85 85)`}>
+                  <line x1="85" y1={68 - stage * 2} x2="85" y2={30 - stage * 2.5} stroke={fillColor} strokeWidth={2.2 + stage * 0.35} />
+                  <line x1="85" y1={48 - stage * 1.5} x2="76" y2={39 - stage * 1.5} stroke={fillColor} strokeWidth={1.8 + stage * 0.25} />
+                  <line x1="85" y1={48 - stage * 1.5} x2="94" y2={39 - stage * 1.5} stroke={fillColor} strokeWidth={1.8 + stage * 0.25} />
+                </g>
+              ))}
+            </g>
+          )}
 
-          {avatar === 'cloud' && (() => {
-            // Nor: 0 un singur puf → 1 doi → 2 trei → 3 patru + picături → 4 cinci + curcubeu și soare
-            const puffsByStage = [
-              [[85, 92, 18]],
-              [[73, 94, 16], [98, 92, 17]],
-              [[62, 93, 16], [85, 82, 20], [108, 93, 16]],
-              [[55, 96, 14], [73, 85, 18], [98, 83, 20], [117, 96, 14]],
-              [[48, 98, 12], [66, 88, 17], [88, 78, 21], [110, 88, 17], [124, 99, 12]]
-            ];
-            const puffs = puffsByStage[stage];
-            const first = puffs[0];
-            const last = puffs[puffs.length - 1];
-            const base = 110;
-            return (
-              <g>
-                {stage >= 4 && (
-                  <g fill="none" strokeWidth="4.5" strokeLinecap="round" opacity="0.9">
-                    <path d="M42 66 A43 43 0 0 1 128 66" stroke="#f87171" />
-                    <path d="M48 66 A37 37 0 0 1 122 66" stroke="#fde047" />
-                    <path d="M54 66 A31 31 0 0 1 116 66" stroke="#60a5fa" />
-                  </g>
-                )}
-                {/* Două treceri: întâi conturul (gros), apoi umplerea peste el, ca silueta să nu aibă linii prin interior */}
-                <g fill={fillColor} stroke={chosen.stroke} strokeWidth={2 * (2 + stage * 0.2)} strokeLinejoin="round">
-                  {puffs.map(([cx, cy, r], i) => (
-                    <circle key={i} cx={cx} cy={cy} r={r} />
-                  ))}
-                  <rect x={first[0]} y="88" width={Math.max(1, last[0] - first[0])} height={base - 88} />
-                </g>
-                <g fill={fillColor} stroke="none">
-                  {puffs.map(([cx, cy, r], i) => (
-                    <circle key={i} cx={cx} cy={cy} r={r} />
-                  ))}
-                  <rect x={first[0]} y="88" width={Math.max(1, last[0] - first[0])} height={base - 88} />
-                </g>
-                {stage >= 3 && (
-                  <g fill="#60a5fa" stroke={chosen.stroke} strokeWidth="1.2">
-                    <path d="M70 118 q-4 7 0 9 q4 -2 0 -9 z" />
-                    <path d="M92 122 q-4 7 0 9 q4 -2 0 -9 z" />
-                    <path d="M112 118 q-4 7 0 9 q4 -2 0 -9 z" />
-                  </g>
-                )}
-                {stage >= 4 && (
-                  <polygon
-                    points="140,26 143,34 151,37 143,40 140,48 137,40 129,37 137,34"
-                    fill="#fde047"
-                    stroke={chosen.stroke}
-                    strokeWidth="1.4"
-                  />
-                )}
-              </g>
-            );
-          })()}
+          {avatar === 'cloud' && (
+            <g fill={fillColor} stroke={chosen.stroke} strokeWidth={2 + stage * 0.3}>
+              <circle cx="64" cy="92" r={17 + stage * 1.2} />
+              <circle cx="85" cy="80" r={21 + stage * 1.6} />
+              <circle cx="106" cy="92" r={16 + stage * 1.2} />
+              <rect x={59 - stage * 2.5} y="88" width={52 + stage * 5} height={22 + stage * 1.5} stroke="none" />
+              <line x1={57 - stage * 2.5} y1={110 + stage * 1.5} x2={113 + stage * 2.5} y2={110 + stage * 1.5} />
+            </g>
+          )}
 
           {avatar === 'plant' && (
             <g>
@@ -1028,10 +937,40 @@ export default function App() {
     soundRef.current = createSoundEngine();
   }
 
-  const pushLog = useCallback((text) => {
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    setActivityLog((prev) => [`[${timeStr}] ${text}`, ...prev.slice(0, 6)]);
-  }, []);
+  const formatLogEntry = (date, text) =>
+    `[${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}] ${text}`;
+
+  // Fiecare intrare din jurnal se salvează și în baza de date (rămâne după reîncărcare sau repornire)
+  const pushLog = useCallback(
+    (text, ownerId = owner?.id) => {
+      const now = new Date();
+      setActivityLog((prev) => [formatLogEntry(now, text), ...prev.slice(0, 6)]);
+      if (ownerId) {
+        api(`/owners/${ownerId}/journal`, { method: 'POST', body: JSON.stringify({ text, at: now.toISOString() }) }).catch(() => {});
+      }
+    },
+    [owner?.id]
+  );
+
+  // La conectare încărcăm jurnalul salvat
+  useEffect(() => {
+    if (!owner?.id) return;
+    let cancelled = false;
+    api(`/owners/${owner.id}/journal`)
+      .then((data) => {
+        if (cancelled) return;
+        const saved = (data.entries || []).map((e) => formatLogEntry(new Date(e.created_at), e.text));
+        setActivityLog((prev) => {
+          const merged = [...prev];
+          for (const line of saved) if (!merged.includes(line)) merged.push(line);
+          return merged.slice(0, 7);
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [owner?.id]);
 
   const logout = useCallback(() => {
   soundRef.current.stopActionLoop();
@@ -1043,6 +982,7 @@ export default function App() {
   setShowOnboardingGuide(false);
   setAlertBanner(null);
   setWelcomeName(null);
+  setActivityLog([]);
 }, []);
 
   useEffect(() => {
@@ -1181,7 +1121,7 @@ export default function App() {
     setOwner(data.owner);
     setShowOnboardingGuide(false);
     setWelcomeName(data.isNew ? data.owner.username : null);
-    pushLog(data.isNew ? `Cont nou creat: ${data.owner.username}` : `Autentificat ca ${data.owner.username}`);
+    pushLog(data.isNew ? `Cont nou creat: ${data.owner.username}` : `Autentificat ca ${data.owner.username}`, data.owner.id);
   } catch (err) {
     setErrorMsg(err.message);
   }

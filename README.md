@@ -24,7 +24,7 @@ Pentru dezvoltare (două terminale): `cd backend && npm start` și `cd frontend 
 | Hrănire și apă din interfață, vizualizarea statisticilor | butoanele „Hrănește” și „Apă”, bare de statistici cu procente |
 | Imaginea animăluțului, text cu statistici și vârstă, butoane | avatar SVG (4 tipuri, 5 stadii), statistici în procente, vârsta în titlu, butoane |
 | Interfața se actualizează la 1–5 secunde | interogare la fiecare secundă |
-| Notificare push când o statistică scade sub prag | Web Push (biblioteca `web-push`, service worker): se trimite și când pagina e închisă |
+| Avertizare când o statistică scade sub prag | Banner galben sus, calculat din starea curentă a animăluțului |
 | Frontend, API, bază de date | `frontend/`, `backend/src/server.js`, `backend/tamagotchi.db` |
 
 Când animăluțul se îmbolnăvește, se îngălbenește (inclusiv frunzele și floarea plantei).
@@ -37,10 +37,20 @@ Când animăluțul se îmbolnăvește, se îngălbenește (inclusiv frunzele și
 - La oprire normală (Ctrl+C) serverul salvează și închide curat baza de date. La repornire, animăluții continuă de unde au rămas.
 - **Păstrează fișierul `backend/tamagotchi.db`** (și `-wal`/`-shm` dacă există) când muți proiectul.
 
-## Notificări push
-
-Butonul „Notificări” din antet activează notificările. Cheile VAPID se generează la prima pornire și se salvează în baza de date. Push-ul cere HTTPS sau `localhost`.
 
 ## Găzduire online (Render)
 
 Pe planul gratuit Render, discul se șterge la fiecare repornire, deci datele se pierd. Pentru date permanente: disc persistent și `DB_PATH=/var/data/tamagotchi.db`.
+
+## Cât ești plecat de pe site
+
+Dacă nu ești conectat (nicio cerere de 20 de secunde), animăluțul nu poate muri: statisticile continuă să scadă, dar rămân la minimum 5%. Moartea se poate întâmpla doar cât ești conectat. Când revii, bannerul de sus îți arată ce trebuie îngrijit.
+
+## Rulare locală (recomandată pentru prezentare)
+
+1. Instalează Node.js (versiunea 22 sau mai nouă) și dezarhivează proiectul.
+2. Dacă ai o bază de date veche, pune `tamagotchi.db` în folderul `backend`. Altfel se creează singură.
+3. Dublu-click pe `pornire.bat` (Windows) sau, într-un terminal în folderul proiectului: `npm run build`, apoi `npm start`.
+4. Deschide http://localhost:4000. Nu închide fereastra neagră cât folosești aplicația.
+5. Datele (conturi, animăluți, jurnal, istoric) sunt în `backend/tamagotchi.db`. Pentru o copie de siguranță rulează `backup-baza-de-date.bat`.
+

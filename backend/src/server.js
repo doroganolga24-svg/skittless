@@ -99,7 +99,16 @@ app.use(
 );
 app.use(express.json());
 
-const TOKEN_SECRET = process.env.TOKEN_SECRET || crypto.randomBytes(32).toString('hex');
+// Secretul se salvează în baza de date: după repornirea serverului nu ești deconectat
+function loadTokenSecret() {
+  if (process.env.TOKEN_SECRET) return process.env.TOKEN_SECRET;
+  const row = db.prepare("SELECT value FROM settings WHERE key = 'token_secret'").get();
+  if (row) return row.value;
+  const secret = crypto.randomBytes(32).toString('hex');
+  db.prepare("INSERT INTO settings (key, value) VALUES ('token_secret', ?)").run(secret);
+  return secret;
+}
+const TOKEN_SECRET = loadTokenSecret();
 const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function signToken(ownerId) {
@@ -403,6 +412,25 @@ app.get('/api/owners/:ownerId/pets', (req, res) => {
   }
 
   res.json({ pets, notifications });
+});
+
+// Jurnalul de activitate: salvat în baza de date, per proprietar
+app.get('/api/owners/:ownerId/journal', (req, res) => {
+  const rows = stmt('SELECT created_at, text FROM journal WHERE owner_id = ? ORDER BY id DESC LIMIT 50').all(req.ownerId);
+  res.json({ entries: rows });
+});
+
+app.post('/api/owners/:ownerId/journal', (req, res) => {
+  const text = String(req.body?.text || '').trim().slice(0, 300);
+  if (!text) return res.status(400).json({ error: 'Text lipsă' });
+  const at = new Date(req.body?.at);
+  const createdAt = Number.isFinite(at.getTime()) ? at.toISOString() : new Date().toISOString();
+  stmt('INSERT INTO journal (owner_id, created_at, text) VALUES (?, ?, ?)').run(req.ownerId, createdAt, text);
+  stmt('DELETE FROM journal WHERE owner_id = ? AND id NOT IN (SELECT id FROM journal WHERE owner_id = ? ORDER BY id DESC LIMIT 500)').run(
+    req.ownerId,
+    req.ownerId
+  );
+  res.json({ ok: true });
 });
 
 app.post('/api/pets', (req, res) => {
