@@ -1253,7 +1253,11 @@ const handlePetAction = async (petId, endpoint, body = null, logAction = true) =
   setPets((prev) => prev.map((p) => (p.id === data.pet.id ? data.pet : p)));
 
   if (logAction) {
-    if (endpoint === 'clean') {
+    if (endpoint === 'feed') {
+      pushLog(`Ai hrănit ${data.pet.name}`);
+    } else if (endpoint === 'water') {
+      pushLog(`Ai dat apă lui ${data.pet.name}`);
+    } else if (endpoint === 'clean') {
       pushLog('Ai curățat mizeria');
     } else if (endpoint === 'medicine') {
       pushLog('Ai administrat medicament');
@@ -1266,7 +1270,7 @@ const handlePetAction = async (petId, endpoint, body = null, logAction = true) =
       setAlertBanner(null);
       setTttOpen(false);
       pushLog(`${data.pet.name} a început din nou cu 10/10 pe x1!`);
-    } else if (!['feed', 'water', 'sleep'].includes(endpoint)) {
+    } else if (!['sleep'].includes(endpoint)) {
       pushLog(`Acțiune efectuată: ${endpoint}`);
     }
     if (!['feed', 'water', 'sleep'].includes(endpoint)) {
