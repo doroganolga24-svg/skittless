@@ -20,6 +20,20 @@ function stmt(sql) {
 }
 
 const app = express();
+
+// Fiecare acțiune a proprietarului (hrănește, apă, somn etc.) face mai multe scrieri; le grupăm
+// într-o singură tranzacție, deci o singură scriere pe disc în loc de 2–3.
+function inTransaction(handler) {
+  return function (req, res, next) {
+    return db.transaction(() => handler(req, res, next))();
+  };
+}
+const originalPost = app.post.bind(app);
+app.post = (path, ...handlers) =>
+  originalPost(
+    path,
+    ...handlers.map((h) => (typeof path === 'string' && path.startsWith('/api/pets') ? inTransaction(h) : h))
+  );
 const PORT = process.env.PORT || 4000;
 
 const ACTION_COOLDOWN_MS = {
@@ -359,7 +373,10 @@ app.get('/api/owners/:ownerId/pets', (req, res) => {
   const notifications = [];
 
   for (const row of rows) {
-    const { pet } = saveSimulatedPet(row, nowMs);
+    // Ciclul de simulare de o secundă a actualizat deja animăluțul: dacă starea e proaspătă,
+    // o citim ca atare, fără să mai scriem pe disc la fiecare cerere (important pe x50 / mai multe tab-uri)
+    const ageMs = nowMs - new Date(row.last_simulated_at).getTime();
+    const { pet } = row.is_dead || (ageMs >= 0 && ageMs < 1500) ? { pet: row } : saveSimulatedPet(row, nowMs);
     const n = buildNotification(pet, nowMs);
     if (n) {
       notifications.push(n);

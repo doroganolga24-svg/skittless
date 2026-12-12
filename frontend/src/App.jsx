@@ -652,71 +652,162 @@ const PetAvatar = memo(function PetAvatar({
             transition: 'transform 0.3s ease'
           }}
         >
-          {avatar === 'dust_bunny' && (
-            <g fill={fillColor} stroke={chosen.stroke} strokeWidth={2 + stage * 0.3} strokeLinejoin="round">
-              <circle cx={85 - (22 + stage * 2.5)} cy="86" r={5.5 + stage * 1.1} />
-              <circle cx={85 + (22 + stage * 2.5)} cy="86" r={5.5 + stage * 1.1} />
-              <circle cx="64" cy={86 - (18 + stage * 2)} r={5.5 + stage * 1} />
-              <circle cx="106" cy={86 - (18 + stage * 2)} r={5.5 + stage * 1} />
-              {stage >= 1 && (
-                <>
-                  <circle cx="85" cy={86 - (23 + stage * 2.2)} r={6 + stage * 1.1} />
-                  <circle cx="62" cy={86 + (18 + stage * 1.8)} r={5.5 + stage} />
-                  <circle cx="108" cy={86 + (18 + stage * 1.8)} r={5.5 + stage} />
-                </>
-              )}
-              {stage >= 2 && (
-                <>
-                  <circle cx={85 - (25 + stage * 2.4)} cy="68" r={6 + stage} />
-                  <circle cx={85 + (25 + stage * 2.4)} cy="68" r={6 + stage} />
-                </>
-              )}
-              {stage >= 3 && (
-                <>
-                  <circle cx="85" cy={86 + (23 + stage * 2)} r={6.5 + stage} />
-                  <circle cx={85 - (24 + stage * 2.2)} cy="104" r={6 + stage * 0.9} />
-                  <circle cx={85 + (24 + stage * 2.2)} cy="104" r={6 + stage * 0.9} />
-                </>
-              )}
-              {stage >= 4 && (
-                <>
-                  <circle cx="56" cy="58" r={6 + stage * 0.8} />
-                  <circle cx="114" cy="58" r={6 + stage * 0.8} />
-                </>
-              )}
-              <circle cx="85" cy="86" r={25 + stage * 2.8} />
-            </g>
-          )}
+          {avatar === 'dust_bunny' && (() => {
+            // Fir de praf: 0 bilă netedă → 1 puf cu smocuri → 2 mai pufos + urechi → 3 picioare + obrajori → 4 stea + mărit
+            const bodyR = 22 + stage * 3.6;
+            const tufts = [0, 6, 8, 10, 12][stage];
+            const tuftR = 4.5 + stage * 1.5;
+            const sw = 2 + stage * 0.25;
+            return (
+              <g fill={fillColor} stroke={chosen.stroke} strokeWidth={sw} strokeLinejoin="round">
+                {stage >= 2 && (
+                  <>
+                    <ellipse cx={85 - bodyR * 0.55} cy={86 - bodyR * 0.92} rx={5 + stage} ry={8 + stage * 1.5} transform={`rotate(-18 ${85 - bodyR * 0.55} ${86 - bodyR * 0.92})`} />
+                    <ellipse cx={85 + bodyR * 0.55} cy={86 - bodyR * 0.92} rx={5 + stage} ry={8 + stage * 1.5} transform={`rotate(18 ${85 + bodyR * 0.55} ${86 - bodyR * 0.92})`} />
+                  </>
+                )}
+                {stage >= 3 && (
+                  <>
+                    <ellipse cx={85 - bodyR * 0.5} cy={86 + bodyR * 0.95} rx={9} ry={5.5} />
+                    <ellipse cx={85 + bodyR * 0.5} cy={86 + bodyR * 0.95} rx={9} ry={5.5} />
+                  </>
+                )}
+                {Array.from({ length: tufts }).map((_, i) => {
+                  const ang = (i / tufts) * Math.PI * 2 + (stage % 2) * 0.25;
+                  return (
+                    <circle
+                      key={i}
+                      cx={85 + (bodyR - 1) * Math.cos(ang)}
+                      cy={86 + (bodyR - 1) * Math.sin(ang)}
+                      r={tuftR}
+                    />
+                  );
+                })}
+                <circle cx="85" cy="86" r={bodyR} />
+                {stage >= 3 && (
+                  <g stroke="none" fill="#f9a8d4" opacity="0.75">
+                    <ellipse cx={85 - bodyR * 0.5} cy="94" rx="6" ry="3.6" />
+                    <ellipse cx={85 + bodyR * 0.5} cy="94" rx="6" ry="3.6" />
+                  </g>
+                )}
+                {stage >= 4 && (
+                  <polygon
+                    points="85,22 88,31 97,34 88,37 85,46 82,37 73,34 82,31"
+                    fill="#fde047"
+                    stroke={chosen.stroke}
+                    strokeWidth="1.6"
+                  />
+                )}
+              </g>
+            );
+          })()}
 
-          {avatar === 'snowflake' && (
-            <g stroke={fillColor} strokeLinecap="round" strokeLinejoin="round">
-              <circle
-                cx="85"
-                cy="85"
-                r={14 + stage * 2.2}
-                fill="#e0f2fe"
-                stroke={chosen.stroke}
-                strokeWidth="2.2"
-              />
-              {[0, 60, 120, 180, 240, 300].map((angle) => (
-                <g key={angle} transform={`rotate(${angle} 85 85)`}>
-                  <line x1="85" y1={68 - stage * 2} x2="85" y2={30 - stage * 2.5} stroke={fillColor} strokeWidth={2.2 + stage * 0.35} />
-                  <line x1="85" y1={48 - stage * 1.5} x2="76" y2={39 - stage * 1.5} stroke={fillColor} strokeWidth={1.8 + stage * 0.25} />
-                  <line x1="85" y1={48 - stage * 1.5} x2="94" y2={39 - stage * 1.5} stroke={fillColor} strokeWidth={1.8 + stage * 0.25} />
+          {avatar === 'snowflake' && (() => {
+            // Fulg: 0 cristal mic cu spițe → 1 ramuri → 2 ramuri duble → 3 vârfuri de cristal → 4 inel și scântei
+            const coreR = 9 + stage * 2;
+            const outer = 25 + stage * 7;
+            const pairs = [0, 1, 2, 2, 3][stage];
+            const branchLen = 7 + stage * 1.6;
+            const w = 2 + stage * 0.35;
+            const spokes = Array.from({ length: pairs }).map((_, k) => coreR + (outer - coreR) * (0.38 + 0.22 * k));
+            return (
+              <g strokeLinecap="round" strokeLinejoin="round">
+                {stage >= 4 && (
+                  <polygon
+                    points={Array.from({ length: 6 }).map((_, i) => {
+                      const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+                      const r = outer * 0.62;
+                      return `${(85 + r * Math.cos(a)).toFixed(1)},${(85 + r * Math.sin(a)).toFixed(1)}`;
+                    }).join(' ')}
+                    fill="none"
+                    stroke={fillColor}
+                    strokeWidth="2"
+                    opacity="0.8"
+                  />
+                )}
+                {[0, 60, 120, 180, 240, 300].map((angle) => (
+                  <g key={angle} transform={`rotate(${angle} 85 85)`}>
+                    <line x1="85" y1={85 - coreR} x2="85" y2={85 - outer} stroke={fillColor} strokeWidth={w} />
+                    {spokes.map((d, k) => (
+                      <g key={k}>
+                        <line x1="85" y1={85 - d} x2={85 - branchLen * 0.75} y2={85 - d - branchLen * 0.8} stroke={fillColor} strokeWidth={w * 0.75} />
+                        <line x1="85" y1={85 - d} x2={85 + branchLen * 0.75} y2={85 - d - branchLen * 0.8} stroke={fillColor} strokeWidth={w * 0.75} />
+                      </g>
+                    ))}
+                    {stage >= 3 && (
+                      <polygon
+                        points={`85,${85 - outer - 7} 89,${85 - outer} 85,${85 - outer + 4} 81,${85 - outer}`}
+                        fill={fillColor}
+                        stroke={chosen.stroke}
+                        strokeWidth="1.2"
+                      />
+                    )}
+                  </g>
+                ))}
+                <circle cx="85" cy="85" r={coreR} fill="#e0f2fe" stroke={chosen.stroke} strokeWidth="2.2" />
+                {stage >= 4 && (
+                  <g fill="#fde047" stroke={chosen.stroke} strokeWidth="1.2">
+                    <polygon points="30,34 32,40 38,42 32,44 30,50 28,44 22,42 28,40" />
+                    <polygon points="140,126 142,131 147,133 142,135 140,140 138,135 133,133 138,131" />
+                  </g>
+                )}
+              </g>
+            );
+          })()}
+
+          {avatar === 'cloud' && (() => {
+            // Nor: 0 un singur puf → 1 doi → 2 trei → 3 patru + picături → 4 cinci + curcubeu și soare
+            const puffsByStage = [
+              [[85, 92, 18]],
+              [[73, 94, 16], [98, 92, 17]],
+              [[62, 93, 16], [85, 82, 20], [108, 93, 16]],
+              [[55, 96, 14], [73, 85, 18], [98, 83, 20], [117, 96, 14]],
+              [[48, 98, 12], [66, 88, 17], [88, 78, 21], [110, 88, 17], [124, 99, 12]]
+            ];
+            const puffs = puffsByStage[stage];
+            const first = puffs[0];
+            const last = puffs[puffs.length - 1];
+            const base = 110;
+            return (
+              <g>
+                {stage >= 4 && (
+                  <g fill="none" strokeWidth="4.5" strokeLinecap="round" opacity="0.9">
+                    <path d="M42 66 A43 43 0 0 1 128 66" stroke="#f87171" />
+                    <path d="M48 66 A37 37 0 0 1 122 66" stroke="#fde047" />
+                    <path d="M54 66 A31 31 0 0 1 116 66" stroke="#60a5fa" />
+                  </g>
+                )}
+                {/* Două treceri: întâi conturul (gros), apoi umplerea peste el, ca silueta să nu aibă linii prin interior */}
+                <g fill={fillColor} stroke={chosen.stroke} strokeWidth={2 * (2 + stage * 0.2)} strokeLinejoin="round">
+                  {puffs.map(([cx, cy, r], i) => (
+                    <circle key={i} cx={cx} cy={cy} r={r} />
+                  ))}
+                  <rect x={first[0]} y="88" width={Math.max(1, last[0] - first[0])} height={base - 88} />
                 </g>
-              ))}
-            </g>
-          )}
-
-          {avatar === 'cloud' && (
-            <g fill={fillColor} stroke={chosen.stroke} strokeWidth={2 + stage * 0.3}>
-              <circle cx="64" cy="92" r={17 + stage * 1.2} />
-              <circle cx="85" cy="80" r={21 + stage * 1.6} />
-              <circle cx="106" cy="92" r={16 + stage * 1.2} />
-              <rect x={59 - stage * 2.5} y="88" width={52 + stage * 5} height={22 + stage * 1.5} stroke="none" />
-              <line x1={57 - stage * 2.5} y1={110 + stage * 1.5} x2={113 + stage * 2.5} y2={110 + stage * 1.5} />
-            </g>
-          )}
+                <g fill={fillColor} stroke="none">
+                  {puffs.map(([cx, cy, r], i) => (
+                    <circle key={i} cx={cx} cy={cy} r={r} />
+                  ))}
+                  <rect x={first[0]} y="88" width={Math.max(1, last[0] - first[0])} height={base - 88} />
+                </g>
+                {stage >= 3 && (
+                  <g fill="#60a5fa" stroke={chosen.stroke} strokeWidth="1.2">
+                    <path d="M70 118 q-4 7 0 9 q4 -2 0 -9 z" />
+                    <path d="M92 122 q-4 7 0 9 q4 -2 0 -9 z" />
+                    <path d="M112 118 q-4 7 0 9 q4 -2 0 -9 z" />
+                  </g>
+                )}
+                {stage >= 4 && (
+                  <polygon
+                    points="140,26 143,34 151,37 143,40 140,48 137,40 129,37 137,34"
+                    fill="#fde047"
+                    stroke={chosen.stroke}
+                    strokeWidth="1.4"
+                  />
+                )}
+              </g>
+            );
+          })()}
 
           {avatar === 'plant' && (
             <g>
@@ -894,135 +985,40 @@ const GreenStatBar = memo(function GreenStatBar({ label, value }) {
   );
 });
 
-const HISTORY_EVENT_LABELS = {
-  created: 'a apărut',
-  feed: 'a fost hrănit',
-  water: 'a băut apă',
-  sleep: 'a dormit',
-  play: 's-a jucat',
-  clean: 'a fost curățat',
-  medicine: 'a primit medicament',
-  lights: 'lumina schimbată',
-  stop: 'acțiune oprită',
-  speed: 'viteză schimbată',
-  revive: 'a luat-o de la capăt',
-  sick: 's-a îmbolnăvit 🤒',
-  died: 'a murit 💀'
-};
-
-const HISTORY_LINES = [
-  { key: 'food', label: 'Foame', color: '#f97316' },
-  { key: 'water', label: 'Apă', color: '#3b82f6' },
-  { key: 'energy', label: 'Energie', color: '#ca8a04' },
-  { key: 'happiness', label: 'Fericire', color: '#ec4899' }
-];
-
-function HistoryPanel({ petId, theme }) {
-  const [rows, setRows] = useState([]);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const data = await api(`/pets/${petId}/history?limit=120`);
-        if (!cancelled) {
-          setRows(data.history || []);
-          setError('');
-        }
-      } catch (err) {
-        if (!cancelled) setError(err.message);
-      }
-    };
-    load();
-    const timer = setInterval(load, 10000);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [petId]);
-
-  const W = 600;
-  const H = 170;
-  const x = (i) => (rows.length <= 1 ? 0 : (i / (rows.length - 1)) * W);
-  const y = (v) => H - (Math.max(0, Math.min(10, Number(v))) / 10) * H;
-  const events = rows.filter((r) => r.event !== 'snapshot').slice(-8).reverse();
-  const timeOf = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-  return (
-    <div
-      style={{
-        marginTop: 16,
-        padding: 14,
-        borderRadius: 14,
-        backgroundColor: theme.panelBg,
-        border: `1px solid ${theme.border}`,
-        color: theme.text,
-        textAlign: 'left'
-      }}
-    >
-      <strong style={{ fontSize: 13 }}>Evoluția salvată în baza de date ({rows.length} înregistrări)</strong>
-      {error && <div style={{ fontSize: 12, marginTop: 6 }}>{error}</div>}
-      {rows.length < 2 ? (
-        <div style={{ fontSize: 12.5, marginTop: 8 }}>Se adună date... o înregistrare nouă apare în fiecare minut și la fiecare acțiune.</div>
-      ) : (
-        <>
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: '100%', height: 170, marginTop: 8, backgroundColor: '#f8fafc', borderRadius: 8 }}>
-            {[0, 5, 10].map((v) => (
-              <line key={v} x1="0" x2={W} y1={y(v)} y2={y(v)} stroke="#cbd5e1" strokeWidth="1" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
-            ))}
-            {HISTORY_LINES.map((l) => (
-              <polyline
-                key={l.key}
-                fill="none"
-                stroke={l.color}
-                strokeWidth="2.2"
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-                points={rows.map((r, i) => `${x(i).toFixed(1)},${y(r[l.key]).toFixed(1)}`).join(' ')}
-              />
-            ))}
-            {rows.map((r, i) =>
-              r.event === 'sick' || r.event === 'died' ? (
-                <line
-                  key={i}
-                  x1={x(i)}
-                  x2={x(i)}
-                  y1="0"
-                  y2={H}
-                  stroke={r.event === 'died' ? '#475569' : '#eab308'}
-                  strokeWidth="2.5"
-                  strokeDasharray="5 4"
-                  vectorEffect="non-scaling-stroke"
-                />
-              ) : null
-            )}
-          </svg>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 12, marginTop: 6 }}>
-            {HISTORY_LINES.map((l) => (
-              <span key={l.key} style={{ fontWeight: 600 }}>
-                <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, backgroundColor: l.color, marginRight: 4 }} />
-                {l.label}
-              </span>
-            ))}
-            <span style={{ fontWeight: 600 }}>
-              <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, backgroundColor: '#eab308', marginRight: 4 }} />
-              Boală / moarte
-            </span>
-          </div>
-        </>
-      )}
-      {events.length > 0 && (
-        <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 12.5 }}>
-          {events.map((r, i) => (
-            <li key={i}>
-              [{timeOf(r.recorded_at)}] {HISTORY_EVENT_LABELS[r.event] || r.event}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
+// Bannerul de atenție se calculează din starea curentă a animăluților, deci apare și dispare imediat
+function buildAlertBanner(pets, activeId) {
+  const describe = (pet) => {
+    if (pet.is_dead) {
+      return {
+        type: 'death',
+        title: `${pet.name} a murit!`,
+        body:
+          Number(pet.energy) <= 0
+            ? `${pet.name} a murit din cauza epuizării.`
+            : Number(pet.happiness) <= 0
+              ? `${pet.name} a murit de tristețe (fericirea a ajuns la 0).`
+              : `Statisticile lui ${pet.name} au ajuns la 0.`
+      };
+    }
+    const low = [];
+    if (pet.food < 3) low.push(`food (${Math.round(pet.food * 10)}%)`);
+    if (pet.water < 3) low.push(`water (${Math.round(pet.water * 10)}%)`);
+    if (pet.energy < 3) low.push(`energy (${Math.round(pet.energy * 10)}%)`);
+    if (pet.happiness < 3) low.push(`happiness (${Math.round(pet.happiness * 10)}%)`);
+    if (Number(pet.is_sick) === 1) low.push('bolnav');
+    if (Number(pet.dirty_count) >= 3) low.push(`mizerie (${pet.dirty_count})`);
+    if (low.length === 0) return null;
+    return { type: 'low_stat', title: `Atenție la ${pet.name}!`, body: `Stare: ${low.join(', ')}.` };
+  };
+  const active = pets.find((p) => p.id === activeId) || pets[0];
+  const first = active ? describe(active) : null;
+  if (first) return first;
+  for (const pet of pets) {
+    if (pet.is_dead) continue;
+    const d = describe(pet);
+    if (d) return d;
+  }
+  return null;
 }
 
 export default function App() {
@@ -1054,8 +1050,8 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [welcomeName, setWelcomeName] = useState(null);
   const [pushState, setPushState] = useState('off'); // unsupported | off | on | denied
-  const [historyOpen, setHistoryOpen] = useState(false);
   const pushOnRef = useRef(false);
+  const [permTick, setPermTick] = useState(0);
 
   const soundRef = useRef(null);
   // Performanță: evită cereri de sondaj suprapuse și răspunsuri vechi care
@@ -1182,39 +1178,57 @@ export default function App() {
     };
   }, [owner, fetchPets]);
 
-  // Notificări push: se activează automat dacă browserul a dat deja permisiunea
+  // Notificări push: se activează automat dacă browserul a dat deja permisiunea.
+  // Dacă permisiunea se schimbă din setările browserului, starea se actualizează imediat.
   useEffect(() => {
     if (!owner) return;
     if (!pushSupported()) {
       setPushState('unsupported');
       return;
     }
-    if (Notification.permission === 'denied') {
-      setPushState('denied');
-      return;
-    }
-    if (Notification.permission !== 'granted') {
-      setPushState('off');
-      return;
-    }
     let cancelled = false;
-    subscribePush()
-      .then(() => {
-        if (!cancelled) {
-          pushOnRef.current = true;
-          setPushState('on');
-        }
+    let permStatus = null;
+    navigator.permissions
+      ?.query({ name: 'notifications' })
+      .then((st) => {
+        if (cancelled) return;
+        permStatus = st;
+        st.onchange = () => setPermTick((t) => t + 1);
       })
-      .catch(() => {
-        if (!cancelled) setPushState('off');
-      });
+      .catch(() => {});
+
+    if (Notification.permission === 'denied') {
+      pushOnRef.current = false;
+      setPushState('denied');
+    } else if (Notification.permission !== 'granted') {
+      pushOnRef.current = false;
+      setPushState('off');
+    } else {
+      subscribePush()
+        .then(() => {
+          if (!cancelled) {
+            pushOnRef.current = true;
+            setPushState('on');
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setPushState('off');
+        });
+    }
     return () => {
       cancelled = true;
+      if (permStatus) permStatus.onchange = null;
     };
-  }, [owner]);
+  }, [owner, permTick]);
 
   const togglePush = async () => {
     setErrorMsg('');
+    if (Notification.permission === 'denied') {
+      setErrorMsg(
+        'Notificările sunt blocate de browser pentru acest site. Apasă pe lacătul 🔒 din stânga adresei → „Notificări” → „Permite”, apoi revino aici (se activează singure).'
+      );
+      return;
+    }
     try {
       if (pushState === 'on') {
         await unsubscribePush();
@@ -1234,6 +1248,15 @@ export default function App() {
       setErrorMsg('Nu am putut activa notificările push în acest browser.');
     }
   };
+
+  useEffect(() => {
+    const next = buildAlertBanner(pets, selectedPetId);
+    setAlertBanner((prev) =>
+      prev && next && prev.title === next.title && prev.body === next.body && prev.type === next.type
+        ? prev
+        : next
+    );
+  }, [pets, selectedPetId]);
 
   const currentWeather = activePet?.weather || 'spring_sun';
   const lightsOff = activePet ? Number(activePet.lights_off) === 1 : false;
@@ -1712,10 +1735,9 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
           {pushState !== 'unsupported' && (
             <button
               onClick={togglePush}
-              disabled={pushState === 'denied'}
               title={
                 pushState === 'denied'
-                  ? 'Notificările sunt blocate în setările browserului'
+                  ? 'Blocate în browser — apasă pentru instrucțiuni'
                   : 'Primești notificări și când pagina e închisă'
               }
               style={pastelBtnStyle}
@@ -2026,17 +2048,6 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                 <GreenStatBar label="Apă" value={activePet.water} />
                 <GreenStatBar label="Energie" value={activePet.energy} />
                 <GreenStatBar label="Fericire" value={activePet.happiness ?? 8} />
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginTop: 6, lineHeight: 1.5 }}>
-                  {[
-                    ['foame', activePet.food],
-                    ['apă', activePet.water],
-                    ['energie', activePet.energy],
-                    ['fericire', activePet.happiness ?? 8]
-                  ]
-                    .map(([name, v]) => `${(Math.round(Number(v) * 10) / 10).toFixed(1)}/10 ${name}`)
-                    .join(' • ')}
-                  {` • vârstă ${Math.floor(activePet.age)}h`}
-                </div>
                 <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginTop: 4 }}>
                   Mizerie: {dirtyCount}/5
                   {dirtyCount > 0 && (
@@ -2255,15 +2266,6 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
               </div>
             </>
           )}
-        </div>
-      )}
-
-      {activePet && (
-        <div style={{ marginTop: 16 }}>
-          <button onClick={() => setHistoryOpen((o) => !o)} style={pastelBtnStyle}>
-            {historyOpen ? '📈 Ascunde evoluția' : '📈 Arată evoluția (baza de date)'}
-          </button>
-          {historyOpen && <HistoryPanel petId={activePet.id} theme={theme} />}
         </div>
       )}
 
