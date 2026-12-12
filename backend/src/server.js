@@ -53,13 +53,13 @@ const BUSY_DURATION_MS = {
 const SLEEP_GAME_HOURS = 3;
 
 // Câtă fericire dă fiecare acțiune (10 = 100%). Joaca și curățenia dau mai multă fericire decât
-// mâncarea și apa. Jocul dă mereu fericire, mai puțină dacă pierzi. Medicament: nimic.
+// mâncarea și apa. Jocul dă aceeași fericire indiferent cine câștigă. Medicament: nimic.
 const HAPPINESS_GAIN = {
   feed: 0.5,
   water: 0.5,
   win: 1.5,
-  draw: 1,
-  lose: 0.75,
+  draw: 1.5,
+  lose: 1.5,
   clean: 1.5,
   medicine: 0
 };
