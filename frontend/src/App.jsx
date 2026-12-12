@@ -70,46 +70,6 @@ async function api(path, options = {}) {
   }
   return data;
 }
-function urlBase64ToUint8Array(base64) {
-  const padding = '='.repeat((4 - (base64.length % 4)) % 4);
-  const raw = atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'));
-  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
-}
-
-function pushSupported() {
-  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-}
-
-async function subscribePush() {
-  await navigator.serviceWorker.register('/sw.js');
-  const reg = await navigator.serviceWorker.ready;
-  const { publicKey } = await api('/push/public-key');
-  const appKey = urlBase64ToUint8Array(publicKey);
-  let sub = await reg.pushManager.getSubscription();
-  if (sub) {
-    // Dacă serverul s-a repornit și are alte chei, abonamentul vechi din browser nu mai e valid: îl refacem
-    const cur = sub.options?.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
-    const same = cur && cur.length === appKey.length && cur.every((v, i) => v === appKey[i]);
-    if (!same) {
-      await sub.unsubscribe().catch(() => {});
-      sub = null;
-    }
-  }
-  if (!sub) {
-    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
-  }
-  await api('/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON() }) });
-}
-
-async function unsubscribePush() {
-  const reg = await navigator.serviceWorker.getRegistration('/sw.js');
-  const sub = reg ? await reg.pushManager.getSubscription() : null;
-  if (sub) {
-    await api('/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) });
-    await sub.unsubscribe();
-  }
-}
-
 const AVATAR_OPTIONS = [
   { id: 'dust_bunny', label: 'Fir de praf' },
   { id: 'snowflake', label: 'Fulg de nea' },
@@ -1056,9 +1016,6 @@ export default function App() {
   const [nowTick, setNowTick] = useState(Date.now());
   const [helpOpen, setHelpOpen] = useState(false);
   const [welcomeName, setWelcomeName] = useState(null);
-  const [pushState, setPushState] = useState('off'); // unsupported | off | on | denied
-  const pushOnRef = useRef(false);
-  const [permTick, setPermTick] = useState(0);
 
   const soundRef = useRef(null);
   // Performanță: evită cereri de sondaj suprapuse și răspunsuri vechi care
@@ -1126,25 +1083,6 @@ export default function App() {
     if (!notif) return;
     setAlertBanner(notif);
     soundRef.current.playEffect('alert', muted);
-    // Cât pagina e deschisă o arătăm și local; are același „tag" ca push-ul, deci nu apare dublat
-    if ('Notification' in window && Notification.permission === 'granted') {
-      const options = { body: notif.body, icon: '/favicon.svg', tag: notif.petId ? `tamagotchi-${notif.petId}` : 'tamagotchi' };
-      const fallback = () => {
-        try {
-          new Notification(notif.title, options);
-        } catch {
-          /* ignorat */
-        }
-      };
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker
-          .getRegistration('/sw.js')
-          .then((reg) => (reg ? reg.showNotification(notif.title, options) : fallback()))
-          .catch(fallback);
-      } else {
-        fallback();
-      }
-    }
   }, [muted]);
 
   const fetchPets = useCallback(
@@ -1200,77 +1138,6 @@ export default function App() {
     };
   }, [owner, fetchPets]);
 
-  // Notificări push: se activează automat dacă browserul a dat deja permisiunea.
-  // Dacă permisiunea se schimbă din setările browserului, starea se actualizează imediat.
-  useEffect(() => {
-    if (!owner) return;
-    if (!pushSupported()) {
-      setPushState('unsupported');
-      return;
-    }
-    let cancelled = false;
-    let permStatus = null;
-    navigator.permissions
-      ?.query({ name: 'notifications' })
-      .then((st) => {
-        if (cancelled) return;
-        permStatus = st;
-        st.onchange = () => setPermTick((t) => t + 1);
-      })
-      .catch(() => {});
-
-    if (Notification.permission === 'denied') {
-      pushOnRef.current = false;
-      setPushState('denied');
-    } else if (Notification.permission !== 'granted') {
-      pushOnRef.current = false;
-      setPushState('off');
-    } else {
-      subscribePush()
-        .then(() => {
-          if (!cancelled) {
-            pushOnRef.current = true;
-            setPushState('on');
-          }
-        })
-        .catch(() => {
-          if (!cancelled) setPushState('off');
-        });
-    }
-    return () => {
-      cancelled = true;
-      if (permStatus) permStatus.onchange = null;
-    };
-  }, [owner, permTick]);
-
-  const togglePush = async () => {
-    setErrorMsg('');
-    if (Notification.permission === 'denied') {
-      setErrorMsg(
-        'Notificările sunt blocate de browser pentru acest site. Apasă pe lacătul 🔒 din stânga adresei → „Notificări” → „Permite”, apoi revino aici (se activează singure).'
-      );
-      return;
-    }
-    try {
-      if (pushState === 'on') {
-        await unsubscribePush();
-        pushOnRef.current = false;
-        setPushState('off');
-        return;
-      }
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') {
-        setPushState(permission === 'denied' ? 'denied' : 'off');
-        return;
-      }
-      await subscribePush();
-      pushOnRef.current = true;
-      setPushState('on');
-    } catch {
-      setErrorMsg('Nu am putut activa notificările push în acest browser.');
-    }
-  };
-
   useEffect(() => {
     const next = buildAlertBanner(pets, selectedPetId);
     setAlertBanner((prev) =>
@@ -1302,10 +1169,6 @@ export default function App() {
   if (!usernameInput.trim() || !passwordInput.trim()) {
     setErrorMsg('Completează atât chenarul Nume de utilizator, cât și chenarul Parolă.');
     return;
-  }
-
-  if ('Notification' in window && Notification.permission === 'default') {
-    await Notification.requestPermission();
   }
 
   try {
@@ -1752,41 +1615,6 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
           {activePet && (
             <button onClick={() => setShowOnboardingGuide((g) => !g)} style={pastelBtnStyle}>
               {showOnboardingGuide ? 'Ascunde ghidul' : 'ℹ️ Ghid statistici & pagină'}
-            </button>
-          )}
-          {pushState !== 'unsupported' && (
-            <button
-              onClick={togglePush}
-              title={
-                pushState === 'denied'
-                  ? 'Blocate în browser — apasă pentru instrucțiuni'
-                  : 'Primești notificări și când pagina e închisă'
-              }
-              style={pastelBtnStyle}
-            >
-              {pushState === 'on' ? '🔔 Notificări PORNITE' : pushState === 'denied' ? '🔕 Notificări blocate' : '🔕 Notificări OPRITE'}
-            </button>
-          )}
-          {pushState === 'on' && (
-            <button
-              onClick={async () => {
-                try {
-                  const r = await api('/push/test', { method: 'POST' });
-                  if (!r.subscriptions) {
-                    window.alert('Serverul nu are niciun abonament pentru contul tău. Apasă „Notificări” de două ori (oprește și pornește) și încearcă din nou.');
-                  } else if (r.sent === 0) {
-                    window.alert(`Trimiterea a eșuat (cod ${r.results?.[0]?.status ?? '?'}). Oprește și pornește „Notificări”, apoi încearcă din nou.`);
-                  } else {
-                    window.alert('Test trimis. Dacă nu vezi notificarea în câteva secunde, verifică setările de notificări ale sistemului (Focus assist / Nu deranja).');
-                  }
-                } catch {
-                  window.alert('Nu am putut contacta serverul.');
-                }
-              }}
-              style={pastelBtnStyle}
-              title="Trimite o notificare de test"
-            >
-              🔔 Test notificare
             </button>
           )}
           <button onClick={() => setMuted((m) => !m)} style={pastelBtnStyle}>

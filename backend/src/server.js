@@ -6,7 +6,6 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import db from './db.js';
 import { simulatePet, getMaxEnergy, buildNotification } from './simulation.js';
-import { vapidPublicKey, saveSubscription, removeSubscription, checkAndSendPushes, sendTestPush } from './push.js';
 
 // Performanță: instrucțiunile SQL sunt pregătite o singură dată și refolosite
 const stmtCache = new Map();
@@ -125,17 +124,26 @@ function verifyToken(token) {
   }
 }
 
+// Cât timp proprietarul e plecat de pe site (nicio cerere de 2 minute), animăluțul nu poate muri:
+// statisticile continuă să scadă, dar rămân la minimum 5%. Moartea se poate întâmpla doar cât ești conectat.
+const AWAY_AFTER_MS = 120000;
+const lastSeenMs = new Map();
+function isOwnerAway(ownerId, nowMs) {
+  const seen = lastSeenMs.get(ownerId);
+  return !seen || nowMs - seen > AWAY_AFTER_MS;
+}
+
 function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const data = verifyToken(header.startsWith('Bearer ') ? header.slice(7) : '');
   if (!data) return res.status(401).json({ error: 'Neautentificat' });
   req.ownerId = data.ownerId;
+  lastSeenMs.set(data.ownerId, Date.now());
   next();
 }
 
 app.use('/api/owners', requireAuth);
 app.use('/api/pets', requireAuth);
-app.use('/api/push', requireAuth);
 
 // Verifică automat că ownerId/petId din URL aparțin utilizatorului conectat
 app.param('ownerId', (req, res, next, id) => {
@@ -247,7 +255,7 @@ app.use('/api/pets', (req, res, next) => {
 });
 
 function saveSimulatedPet(petRow, nowMs = Date.now()) {
-  const { pet } = simulatePet(petRow, nowMs);
+  const { pet } = simulatePet(petRow, nowMs, { protect: isOwnerAway(petRow.owner_id, nowMs) });
   if (
     pet.food !== petRow.food ||
     pet.water !== petRow.water ||
@@ -322,11 +330,6 @@ setInterval(() => {
   }
 }, 60000);
 
-// Notificări push către proprietari (și când pagina e închisă)
-setInterval(() => {
-  checkAndSendPushes().catch((err) => console.error('Push check failed:', err));
-}, 10000);
-
 app.post('/api/auth/login', (req, res) => {
   const rawUsername = (req.body?.username || '').trim();
   const rawPassword = String(req.body?.password || '');
@@ -379,7 +382,7 @@ app.get('/api/owners/:ownerId/pets', (req, res) => {
     const { pet } = row.is_dead || (ageMs >= 0 && ageMs < 1500) ? { pet: row } : saveSimulatedPet(row, nowMs);
     const n = buildNotification(pet, nowMs);
     if (n) {
-      notifications.push({ ...n, petId: pet.id });
+      notifications.push(n);
       if (n.type === 'death') {
         stmt('UPDATE pets SET death_notified = 1 WHERE id = ?').run(pet.id);
         pet.death_notified = 1;
@@ -878,7 +881,7 @@ app.post('/api/pets/:id/revive', (req, res) => {
         active_action = NULL, action_until = NULL,
         last_fed_at = NULL, last_watered_at = NULL, last_slept_at = NULL,
         last_played_at = NULL, last_cleaned_at = NULL, last_medicated_at = NULL,
-        last_simulated_at = ?, last_notified_at = NULL, last_pushed_at = NULL, death_pushed = 0
+        last_simulated_at = ?, last_notified_at = NULL
     WHERE id = ?
   `).run(nextName, nextAvatar, nowIso, existing.id);
 
@@ -906,27 +909,6 @@ app.get('/api/pets/:id/history', (req, res) => {
      FROM pet_history WHERE pet_id = ? ORDER BY id DESC LIMIT ?`
   ).all(req.params.id, limit);
   res.json({ history: rows.reverse() });
-});
-
-// Notificări push: cheia publică, abonare și dezabonare
-app.get('/api/push/public-key', (req, res) => {
-  res.json({ publicKey: vapidPublicKey });
-});
-
-app.post('/api/push/subscribe', (req, res) => {
-  if (!saveSubscription(req.ownerId, req.body?.subscription)) {
-    return res.status(400).json({ error: 'Abonament push invalid' });
-  }
-  res.json({ ok: true });
-});
-
-app.post('/api/push/test', async (req, res) => {
-  res.json(await sendTestPush(req.ownerId));
-});
-
-app.post('/api/push/unsubscribe', (req, res) => {
-  if (req.body?.endpoint) removeSubscription(req.ownerId, req.body.endpoint);
-  res.json({ ok: true });
 });
 
 app.get('/api/leaderboard', (req, res) => {

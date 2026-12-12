@@ -65,22 +65,6 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_history_pet ON pet_history(pet_id, id);
 
-  -- Abonamente pentru notificări push (Web Push)
-  CREATE TABLE IF NOT EXISTS push_subscriptions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    owner_id TEXT NOT NULL,
-    endpoint TEXT UNIQUE NOT NULL,
-    p256dh TEXT NOT NULL,
-    auth TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS idx_push_owner ON push_subscriptions(owner_id);
-
-  -- Setări persistente (ex. cheile VAPID pentru push)
-  CREATE TABLE IF NOT EXISTS settings (
-    key TEXT PRIMARY KEY,
-    value TEXT NOT NULL
-  );
 `);
 
 // Migrări pentru baze de date create cu versiuni mai vechi
@@ -102,9 +86,7 @@ const extraColumns = [
   'ALTER TABLE pets ADD COLUMN last_played_at TEXT',
   'ALTER TABLE pets ADD COLUMN last_cleaned_at TEXT',
   'ALTER TABLE pets ADD COLUMN last_medicated_at TEXT',
-  'ALTER TABLE pets ADD COLUMN death_notified INTEGER NOT NULL DEFAULT 0',
-  'ALTER TABLE pets ADD COLUMN last_pushed_at TEXT',
-  'ALTER TABLE pets ADD COLUMN death_pushed INTEGER NOT NULL DEFAULT 0'
+  'ALTER TABLE pets ADD COLUMN death_notified INTEGER NOT NULL DEFAULT 0'
 ];
 
 for (const sql of extraColumns) {
