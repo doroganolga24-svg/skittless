@@ -53,13 +53,13 @@ const BUSY_DURATION_MS = {
 const SLEEP_GAME_HOURS = 3;
 
 // Câtă fericire dă fiecare acțiune (10 = 100%). Joaca și curățenia dau mai multă fericire decât
-// mâncarea și apa. Jocul dă aceeași fericire indiferent cine câștigă. Medicament: nimic.
+// mâncarea și apa. Jocul dă mereu fericire, mai puțină dacă pierzi. Medicament: nimic.
 const HAPPINESS_GAIN = {
   feed: 0.5,
   water: 0.5,
   win: 1.5,
-  draw: 1.5,
-  lose: 1.5,
+  draw: 1,
+  lose: 0.75,
   clean: 1.5,
   medicine: 0
 };
@@ -124,21 +124,11 @@ function verifyToken(token) {
   }
 }
 
-// Cât timp proprietarul e plecat de pe site (nicio cerere de 20 de secunde), animăluțul nu poate muri:
-// statisticile continuă să scadă, dar rămân la minimum 5%. Moartea se poate întâmpla doar cât ești conectat.
-const AWAY_AFTER_MS = 20000;
-const lastSeenMs = new Map();
-function isOwnerAway(ownerId, nowMs) {
-  const seen = lastSeenMs.get(ownerId);
-  return !seen || nowMs - seen > AWAY_AFTER_MS;
-}
-
 function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const data = verifyToken(header.startsWith('Bearer ') ? header.slice(7) : '');
   if (!data) return res.status(401).json({ error: 'Neautentificat' });
   req.ownerId = data.ownerId;
-  lastSeenMs.set(data.ownerId, Date.now());
   next();
 }
 
@@ -255,7 +245,7 @@ app.use('/api/pets', (req, res, next) => {
 });
 
 function saveSimulatedPet(petRow, nowMs = Date.now()) {
-  const { pet } = simulatePet(petRow, nowMs, { protect: isOwnerAway(petRow.owner_id, nowMs) });
+  const { pet } = simulatePet(petRow, nowMs);
   if (
     pet.food !== petRow.food ||
     pet.water !== petRow.water ||
@@ -308,14 +298,6 @@ const simulationTick = db.transaction(() => {
     saveSimulatedPet(row, nowMs);
   }
 });
-
-// La pornirea serverului (ex. după ce Render îl trezește) recuperăm imediat timpul scurs, protejat,
-// înainte să apară prima cerere a vreunui proprietar. Altfel animăluțul putea muri chiar la revenire.
-try {
-  simulationTick();
-} catch (err) {
-  console.error('Initial simulation failed:', err);
-}
 
 setInterval(() => {
   try {

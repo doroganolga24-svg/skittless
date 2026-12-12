@@ -25,11 +25,7 @@ export function getMaxEnergy(food, water) {
   return 7;
 }
 
-// Cât timp proprietarul e plecat (options.protect), animăluțul nu poate muri: statisticile scad, dar rămân la minimum 5%
-const MIN_WHEN_AWAY = 0.5;
-
-export function simulatePet(pet, nowMs = Date.now(), options = {}) {
-  const protect = Boolean(options.protect);
+export function simulatePet(pet, nowMs = Date.now()) {
   if (!pet || pet.is_dead) {
     return { pet };
   }
@@ -109,12 +105,7 @@ export function simulatePet(pet, nowMs = Date.now(), options = {}) {
         age = Math.round((age + dt) * 10000) / 10000;
       }
 
-      if (protect) {
-        food = Math.max(MIN_WHEN_AWAY, food);
-        water = Math.max(MIN_WHEN_AWAY, water);
-        energy = Math.max(MIN_WHEN_AWAY, energy);
-        happiness = Math.max(MIN_WHEN_AWAY, happiness);
-      } else if (food <= 0 || water <= 0 || energy <= 0 || happiness <= 0) {
+      if (food <= 0 || water <= 0 || energy <= 0 || happiness <= 0) {
         isDead = 1;
         break;
       }
