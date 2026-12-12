@@ -70,6 +70,39 @@ async function api(path, options = {}) {
   }
   return data;
 }
+function urlBase64ToUint8Array(base64) {
+  const padding = '='.repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + padding).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+}
+
+function pushSupported() {
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+async function subscribePush() {
+  await navigator.serviceWorker.register('/sw.js');
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    const { publicKey } = await api('/push/public-key');
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey)
+    });
+  }
+  await api('/push/subscribe', { method: 'POST', body: JSON.stringify({ subscription: sub.toJSON() }) });
+}
+
+async function unsubscribePush() {
+  const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+  const sub = reg ? await reg.pushManager.getSubscription() : null;
+  if (sub) {
+    await api('/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) });
+    await sub.unsubscribe();
+  }
+}
+
 const AVATAR_OPTIONS = [
   { id: 'dust_bunny', label: 'Fir de praf' },
   { id: 'snowflake', label: 'Fulg de nea' },
@@ -531,7 +564,18 @@ const PetAvatar = memo(function PetAvatar({
   };
 
   const chosen = palettes[avatar] || palettes.dust_bunny;
-  const fillColor = isDead ? '#cbd5e1' : lowStat ? '#fde68a' : chosen.stages[stage];
+  // Bolnav → se îngălbenește (inclusiv frunzele și floarea plantei)
+  const fillColor = isDead ? '#cbd5e1' : isSick ? '#facc15' : lowStat ? '#fde68a' : chosen.stages[stage];
+  const SICK_PLANT = {
+    '#4ade80': '#c9b92a',
+    '#22c55e': '#b5a31f',
+    '#86efac': '#e2d25a',
+    '#f9a8d4': '#fde047',
+    '#ec4899': '#ca8a04',
+    '#fbcfe8': '#fef08a',
+    '#fef08a': '#facc15'
+  };
+  const sk = (c) => (isSick && !isDead && SICK_PLANT[c]) || c;
 
   const animClass =
     activeAction === 'feed'
@@ -681,7 +725,7 @@ const PetAvatar = memo(function PetAvatar({
               )}
               {stage === 1 && (
                 <g>
-                  <path d="M85 124 L85 78" stroke="#4ade80" strokeWidth="4.5" strokeLinecap="round" />
+                  <path d="M85 124 L85 78" stroke={sk('#4ade80')} strokeWidth="4.5" strokeLinecap="round" />
                   <ellipse cx="66" cy="86" rx="17" ry="10" fill={fillColor} stroke={chosen.stroke} strokeWidth="2" />
                   <ellipse cx="104" cy="86" rx="17" ry="10" fill={fillColor} stroke={chosen.stroke} strokeWidth="2" />
                   <ellipse cx="85" cy="76" rx="15" ry="13" fill={fillColor} stroke={chosen.stroke} strokeWidth="2" />
@@ -690,28 +734,28 @@ const PetAvatar = memo(function PetAvatar({
               {stage === 2 && (
                 <g>
                   {/* Lăstar: tulpină, două frunze și un căpșor verde */}
-                  <path d="M85 126 L85 90" stroke="#4ade80" strokeWidth="4.5" strokeLinecap="round" />
-                  <ellipse cx="66" cy="108" rx="15" ry="7" transform="rotate(-20 66 108)" fill="#86efac" stroke={chosen.stroke} strokeWidth="2" />
-                  <ellipse cx="104" cy="108" rx="15" ry="7" transform="rotate(20 104 108)" fill="#86efac" stroke={chosen.stroke} strokeWidth="2" />
+                  <path d="M85 126 L85 90" stroke={sk('#4ade80')} strokeWidth="4.5" strokeLinecap="round" />
+                  <ellipse cx="66" cy="108" rx="15" ry="7" transform="rotate(-20 66 108)" fill={sk('#86efac')} stroke={chosen.stroke} strokeWidth="2" />
+                  <ellipse cx="104" cy="108" rx="15" ry="7" transform="rotate(20 104 108)" fill={sk('#86efac')} stroke={chosen.stroke} strokeWidth="2" />
                   <circle cx="85" cy="84" r="17" fill={fillColor} stroke={chosen.stroke} strokeWidth="2.2" />
                 </g>
               )}
               {stage === 3 && (
                 <g>
                   {/* Bulb: tulpină înaltă, patru frunze mari și un boboc roz închis */}
-                  <path d="M85 130 L85 76" stroke="#22c55e" strokeWidth="5.5" strokeLinecap="round" />
-                  <ellipse cx="62" cy="116" rx="20" ry="8" transform="rotate(-18 62 116)" fill="#4ade80" stroke={chosen.stroke} strokeWidth="2" />
-                  <ellipse cx="108" cy="116" rx="20" ry="8" transform="rotate(18 108 116)" fill="#4ade80" stroke={chosen.stroke} strokeWidth="2" />
-                  <ellipse cx="67" cy="95" rx="16" ry="7" transform="rotate(-30 67 95)" fill="#86efac" stroke={chosen.stroke} strokeWidth="2" />
-                  <ellipse cx="103" cy="95" rx="16" ry="7" transform="rotate(30 103 95)" fill="#86efac" stroke={chosen.stroke} strokeWidth="2" />
-                  <path d="M85 30 C108 40 110 72 85 84 C60 72 62 40 85 30 Z" fill="#f9a8d4" stroke={chosen.stroke} strokeWidth="2.2" strokeLinejoin="round" />
-                  <path d="M85 32 C80 46 80 66 85 82" fill="none" stroke="#ec4899" strokeWidth="1.5" opacity="0.6" />
-                  <path d="M68 76 Q76 70 85 84 Q94 70 102 76 Q96 86 85 86 Q74 86 68 76 Z" fill="#4ade80" stroke={chosen.stroke} strokeWidth="2" strokeLinejoin="round" />
+                  <path d="M85 130 L85 76" stroke={sk('#22c55e')} strokeWidth="5.5" strokeLinecap="round" />
+                  <ellipse cx="62" cy="116" rx="20" ry="8" transform="rotate(-18 62 116)" fill={sk('#4ade80')} stroke={chosen.stroke} strokeWidth="2" />
+                  <ellipse cx="108" cy="116" rx="20" ry="8" transform="rotate(18 108 116)" fill={sk('#4ade80')} stroke={chosen.stroke} strokeWidth="2" />
+                  <ellipse cx="67" cy="95" rx="16" ry="7" transform="rotate(-30 67 95)" fill={sk('#86efac')} stroke={chosen.stroke} strokeWidth="2" />
+                  <ellipse cx="103" cy="95" rx="16" ry="7" transform="rotate(30 103 95)" fill={sk('#86efac')} stroke={chosen.stroke} strokeWidth="2" />
+                  <path d="M85 30 C108 40 110 72 85 84 C60 72 62 40 85 30 Z" fill={sk('#f9a8d4')} stroke={chosen.stroke} strokeWidth="2.2" strokeLinejoin="round" />
+                  <path d="M85 32 C80 46 80 66 85 82" fill="none" stroke={sk('#ec4899')} strokeWidth="1.5" opacity="0.6" />
+                  <path d="M68 76 Q76 70 85 84 Q94 70 102 76 Q96 86 85 86 Q74 86 68 76 Z" fill={sk('#4ade80')} stroke={chosen.stroke} strokeWidth="2" strokeLinejoin="round" />
                 </g>
               )}
               {stage >= 4 && (
                 <g>
-                  <path d="M85 126 L85 64" stroke="#4ade80" strokeWidth="5.5" strokeLinecap="round" />
+                  <path d="M85 126 L85 64" stroke={sk('#4ade80')} strokeWidth="5.5" strokeLinecap="round" />
                   {[0, 60, 120, 180, 240, 300].map((deg) => (
                     <ellipse
                       key={deg}
@@ -720,12 +764,12 @@ const PetAvatar = memo(function PetAvatar({
                       rx="11"
                       ry="18"
                       transform={`rotate(${deg} 85 54)`}
-                      fill="#fbcfe8"
-                      stroke="#334155"
+                      fill={sk('#fbcfe8')}
+                      stroke={sk('#334155')}
                       strokeWidth="2"
                     />
                   ))}
-                  <circle cx="85" cy="54" r="13" fill="#fef08a" stroke="#334155" strokeWidth="2" />
+                  <circle cx="85" cy="54" r="13" fill={sk('#fef08a')} stroke={sk('#334155')} strokeWidth="2" />
                 </g>
               )}
             </g>
@@ -850,6 +894,137 @@ const GreenStatBar = memo(function GreenStatBar({ label, value }) {
   );
 });
 
+const HISTORY_EVENT_LABELS = {
+  created: 'a apărut',
+  feed: 'a fost hrănit',
+  water: 'a băut apă',
+  sleep: 'a dormit',
+  play: 's-a jucat',
+  clean: 'a fost curățat',
+  medicine: 'a primit medicament',
+  lights: 'lumina schimbată',
+  stop: 'acțiune oprită',
+  speed: 'viteză schimbată',
+  revive: 'a luat-o de la capăt',
+  sick: 's-a îmbolnăvit 🤒',
+  died: 'a murit 💀'
+};
+
+const HISTORY_LINES = [
+  { key: 'food', label: 'Foame', color: '#f97316' },
+  { key: 'water', label: 'Apă', color: '#3b82f6' },
+  { key: 'energy', label: 'Energie', color: '#ca8a04' },
+  { key: 'happiness', label: 'Fericire', color: '#ec4899' }
+];
+
+function HistoryPanel({ petId, theme }) {
+  const [rows, setRows] = useState([]);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const data = await api(`/pets/${petId}/history?limit=120`);
+        if (!cancelled) {
+          setRows(data.history || []);
+          setError('');
+        }
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      }
+    };
+    load();
+    const timer = setInterval(load, 10000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [petId]);
+
+  const W = 600;
+  const H = 170;
+  const x = (i) => (rows.length <= 1 ? 0 : (i / (rows.length - 1)) * W);
+  const y = (v) => H - (Math.max(0, Math.min(10, Number(v))) / 10) * H;
+  const events = rows.filter((r) => r.event !== 'snapshot').slice(-8).reverse();
+  const timeOf = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  return (
+    <div
+      style={{
+        marginTop: 16,
+        padding: 14,
+        borderRadius: 14,
+        backgroundColor: theme.panelBg,
+        border: `1px solid ${theme.border}`,
+        color: theme.text,
+        textAlign: 'left'
+      }}
+    >
+      <strong style={{ fontSize: 13 }}>Evoluția salvată în baza de date ({rows.length} înregistrări)</strong>
+      {error && <div style={{ fontSize: 12, marginTop: 6 }}>{error}</div>}
+      {rows.length < 2 ? (
+        <div style={{ fontSize: 12.5, marginTop: 8 }}>Se adună date... o înregistrare nouă apare în fiecare minut și la fiecare acțiune.</div>
+      ) : (
+        <>
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width: '100%', height: 170, marginTop: 8, backgroundColor: '#f8fafc', borderRadius: 8 }}>
+            {[0, 5, 10].map((v) => (
+              <line key={v} x1="0" x2={W} y1={y(v)} y2={y(v)} stroke="#cbd5e1" strokeWidth="1" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
+            ))}
+            {HISTORY_LINES.map((l) => (
+              <polyline
+                key={l.key}
+                fill="none"
+                stroke={l.color}
+                strokeWidth="2.2"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+                points={rows.map((r, i) => `${x(i).toFixed(1)},${y(r[l.key]).toFixed(1)}`).join(' ')}
+              />
+            ))}
+            {rows.map((r, i) =>
+              r.event === 'sick' || r.event === 'died' ? (
+                <line
+                  key={i}
+                  x1={x(i)}
+                  x2={x(i)}
+                  y1="0"
+                  y2={H}
+                  stroke={r.event === 'died' ? '#475569' : '#eab308'}
+                  strokeWidth="2.5"
+                  strokeDasharray="5 4"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ) : null
+            )}
+          </svg>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 12, marginTop: 6 }}>
+            {HISTORY_LINES.map((l) => (
+              <span key={l.key} style={{ fontWeight: 600 }}>
+                <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, backgroundColor: l.color, marginRight: 4 }} />
+                {l.label}
+              </span>
+            ))}
+            <span style={{ fontWeight: 600 }}>
+              <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 3, backgroundColor: '#eab308', marginRight: 4 }} />
+              Boală / moarte
+            </span>
+          </div>
+        </>
+      )}
+      {events.length > 0 && (
+        <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: 12.5 }}>
+          {events.map((r, i) => (
+            <li key={i}>
+              [{timeOf(r.recorded_at)}] {HISTORY_EVENT_LABELS[r.event] || r.event}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
   const [usernameInput, setUsernameInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
@@ -878,6 +1053,9 @@ export default function App() {
   const [nowTick, setNowTick] = useState(Date.now());
   const [helpOpen, setHelpOpen] = useState(false);
   const [welcomeName, setWelcomeName] = useState(null);
+  const [pushState, setPushState] = useState('off'); // unsupported | off | on | denied
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const pushOnRef = useRef(false);
 
   const soundRef = useRef(null);
   // Performanță: evită cereri de sondaj suprapuse și răspunsuri vechi care
@@ -945,7 +1123,8 @@ export default function App() {
     if (!notif) return;
     setAlertBanner(notif);
     soundRef.current.playEffect('alert', muted);
-    if ('Notification' in window && Notification.permission === 'granted') {
+    // Dacă notificările push sunt active, le arată service worker-ul (ca să nu apară de două ori)
+    if ('Notification' in window && Notification.permission === 'granted' && !pushOnRef.current) {
       new Notification(notif.title, { body: notif.body });
     }
   }, [muted]);
@@ -1002,6 +1181,59 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [owner, fetchPets]);
+
+  // Notificări push: se activează automat dacă browserul a dat deja permisiunea
+  useEffect(() => {
+    if (!owner) return;
+    if (!pushSupported()) {
+      setPushState('unsupported');
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      setPushState('denied');
+      return;
+    }
+    if (Notification.permission !== 'granted') {
+      setPushState('off');
+      return;
+    }
+    let cancelled = false;
+    subscribePush()
+      .then(() => {
+        if (!cancelled) {
+          pushOnRef.current = true;
+          setPushState('on');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPushState('off');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [owner]);
+
+  const togglePush = async () => {
+    setErrorMsg('');
+    try {
+      if (pushState === 'on') {
+        await unsubscribePush();
+        pushOnRef.current = false;
+        setPushState('off');
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        setPushState(permission === 'denied' ? 'denied' : 'off');
+        return;
+      }
+      await subscribePush();
+      pushOnRef.current = true;
+      setPushState('on');
+    } catch {
+      setErrorMsg('Nu am putut activa notificările push în acest browser.');
+    }
+  };
 
   const currentWeather = activePet?.weather || 'spring_sun';
   const lightsOff = activePet ? Number(activePet.lights_off) === 1 : false;
@@ -1477,6 +1709,20 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
               {showOnboardingGuide ? 'Ascunde ghidul' : 'ℹ️ Ghid statistici & pagină'}
             </button>
           )}
+          {pushState !== 'unsupported' && (
+            <button
+              onClick={togglePush}
+              disabled={pushState === 'denied'}
+              title={
+                pushState === 'denied'
+                  ? 'Notificările sunt blocate în setările browserului'
+                  : 'Primești notificări și când pagina e închisă'
+              }
+              style={pastelBtnStyle}
+            >
+              {pushState === 'on' ? '🔔 Notificări PORNITE' : pushState === 'denied' ? '🔕 Notificări blocate' : '🔕 Notificări OPRITE'}
+            </button>
+          )}
           <button onClick={() => setMuted((m) => !m)} style={pastelBtnStyle}>
             {muted ? '🔇 Sunete oprite' : '🔊 Sunete pornite'}
           </button>
@@ -1780,6 +2026,17 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                 <GreenStatBar label="Apă" value={activePet.water} />
                 <GreenStatBar label="Energie" value={activePet.energy} />
                 <GreenStatBar label="Fericire" value={activePet.happiness ?? 8} />
+                <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginTop: 6, lineHeight: 1.5 }}>
+                  {[
+                    ['foame', activePet.food],
+                    ['apă', activePet.water],
+                    ['energie', activePet.energy],
+                    ['fericire', activePet.happiness ?? 8]
+                  ]
+                    .map(([name, v]) => `${(Math.round(Number(v) * 10) / 10).toFixed(1)}/10 ${name}`)
+                    .join(' • ')}
+                  {` • vârstă ${Math.floor(activePet.age)}h`}
+                </div>
                 <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginTop: 4 }}>
                   Mizerie: {dirtyCount}/5
                   {dirtyCount > 0 && (
@@ -1998,6 +2255,15 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {activePet && (
+        <div style={{ marginTop: 16 }}>
+          <button onClick={() => setHistoryOpen((o) => !o)} style={pastelBtnStyle}>
+            {historyOpen ? '📈 Ascunde evoluția' : '📈 Arată evoluția (baza de date)'}
+          </button>
+          {historyOpen && <HistoryPanel petId={activePet.id} theme={theme} />}
         </div>
       )}
 

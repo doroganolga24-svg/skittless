@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import db from './db.js';
 import { simulatePet, getMaxEnergy, buildNotification } from './simulation.js';
+import { vapidPublicKey, saveSubscription, removeSubscription, checkAndSendPushes } from './push.js';
 
 // Performanță: instrucțiunile SQL sunt pregătite o singură dată și refolosite
 const stmtCache = new Map();
@@ -120,6 +121,7 @@ function requireAuth(req, res, next) {
 
 app.use('/api/owners', requireAuth);
 app.use('/api/pets', requireAuth);
+app.use('/api/push', requireAuth);
 
 // Verifică automat că ownerId/petId din URL aparțin utilizatorului conectat
 app.param('ownerId', (req, res, next, id) => {
@@ -173,6 +175,63 @@ function getBusyAction(pet, nowMs = Date.now()) {
   return null;
 }
 
+// ---- Istoricul evoluției (salvat în baza de date) ----
+const HISTORY_MAX_ROWS_PER_PET = 10000;
+
+function recordHistory(pet, event = 'snapshot') {
+  if (!pet) return;
+  stmt(`
+    INSERT INTO pet_history
+      (pet_id, recorded_at, event, age, food, water, energy, happiness, dirty_count, is_sick, is_dead)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    pet.id,
+    new Date().toISOString(),
+    event,
+    pet.age,
+    pet.food,
+    pet.water,
+    pet.energy,
+    pet.happiness,
+    pet.dirty_count,
+    pet.is_sick,
+    pet.is_dead
+  );
+}
+
+function recordHistoryById(petId, event) {
+  const row = stmt('SELECT * FROM pets WHERE id = ?').get(petId);
+  if (row) recordHistory(row, event);
+}
+
+function pruneHistory(petId) {
+  stmt(`
+    DELETE FROM pet_history
+    WHERE pet_id = ? AND id NOT IN (
+      SELECT id FROM pet_history WHERE pet_id = ? ORDER BY id DESC LIMIT ${HISTORY_MAX_ROWS_PER_PET}
+    )
+  `).run(petId, petId);
+}
+
+// După fiecare acțiune reușită a proprietarului, înregistrăm starea în istoric
+app.use('/api/pets', (req, res, next) => {
+  if (req.method === 'POST') {
+    const m = req.path.match(/^\/([^/]+)\/(feed|water|sleep|play|clean|medicine|lights|stop|speed|revive)$/);
+    if (m) {
+      res.on('finish', () => {
+        if (res.statusCode < 300) {
+          try {
+            recordHistoryById(m[1], m[2]);
+          } catch (err) {
+            console.error('History failed:', err);
+          }
+        }
+      });
+    }
+  }
+  next();
+});
+
 function saveSimulatedPet(petRow, nowMs = Date.now()) {
   const { pet } = simulatePet(petRow, nowMs);
   if (
@@ -213,6 +272,9 @@ function saveSimulatedPet(petRow, nowMs = Date.now()) {
       pet.last_simulated_at,
       pet.id
     );
+    // Evenimente importante apărute în timp: se îmbolnăvește / moare
+    if (!Number(petRow.is_dead) && Number(pet.is_dead)) recordHistory(pet, 'died');
+    else if (!Number(petRow.is_sick) && Number(pet.is_sick)) recordHistory(pet, 'sick');
   }
   return { pet };
 }
@@ -232,6 +294,24 @@ setInterval(() => {
     console.error('Simulation tick failed:', err);
   }
 }, 1000);
+
+// Instantaneu al evoluției pentru fiecare animăluț viu, o dată pe minut
+setInterval(() => {
+  try {
+    const live = stmt('SELECT * FROM pets WHERE is_dead = 0').all();
+    for (const row of live) {
+      recordHistory(row, 'snapshot');
+      pruneHistory(row.id);
+    }
+  } catch (err) {
+    console.error('History snapshot failed:', err);
+  }
+}, 60000);
+
+// Notificări push către proprietari (și când pagina e închisă)
+setInterval(() => {
+  checkAndSendPushes().catch((err) => console.error('Push check failed:', err));
+}, 10000);
 
 app.post('/api/auth/login', (req, res) => {
   const rawUsername = (req.body?.username || '').trim();
@@ -379,6 +459,7 @@ app.post('/api/pets', (req, res) => {
     pet.last_notified_at
   );
 
+  recordHistory(pet, 'created');
   res.status(201).json({ pet });
 });
 
@@ -780,7 +861,7 @@ app.post('/api/pets/:id/revive', (req, res) => {
         active_action = NULL, action_until = NULL,
         last_fed_at = NULL, last_watered_at = NULL, last_slept_at = NULL,
         last_played_at = NULL, last_cleaned_at = NULL, last_medicated_at = NULL,
-        last_simulated_at = ?, last_notified_at = NULL
+        last_simulated_at = ?, last_notified_at = NULL, last_pushed_at = NULL, death_pushed = 0
     WHERE id = ?
   `).run(nextName, nextAvatar, nowIso, existing.id);
 
@@ -795,7 +876,35 @@ app.delete('/api/pets/:id', (req, res) => {
     return res.status(400).json({ error: `${existing.name} este în viață și nu poate fi șters.` });
   }
 
+  stmt('DELETE FROM pet_history WHERE pet_id = ?').run(existing.id);
   stmt('DELETE FROM pets WHERE id = ?').run(existing.id);
+  res.json({ ok: true });
+});
+
+// Istoricul evoluției unui animăluț (cele mai recente înregistrări, în ordine cronologică)
+app.get('/api/pets/:id/history', (req, res) => {
+  const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 120));
+  const rows = stmt(
+    `SELECT recorded_at, event, age, food, water, energy, happiness, dirty_count, is_sick, is_dead
+     FROM pet_history WHERE pet_id = ? ORDER BY id DESC LIMIT ?`
+  ).all(req.params.id, limit);
+  res.json({ history: rows.reverse() });
+});
+
+// Notificări push: cheia publică, abonare și dezabonare
+app.get('/api/push/public-key', (req, res) => {
+  res.json({ publicKey: vapidPublicKey });
+});
+
+app.post('/api/push/subscribe', (req, res) => {
+  if (!saveSubscription(req.ownerId, req.body?.subscription)) {
+    return res.status(400).json({ error: 'Abonament push invalid' });
+  }
+  res.json({ ok: true });
+});
+
+app.post('/api/push/unsubscribe', (req, res) => {
+  if (req.body?.endpoint) removeSubscription(req.ownerId, req.body.endpoint);
   res.json({ ok: true });
 });
 
@@ -821,6 +930,26 @@ if (fs.existsSync(frontendDist)) {
   });
 }
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Tamagotchi API running on http://localhost:${PORT}`);
 });
+
+// Oprire sigură (Ctrl+C sau oprirea serverului): salvăm starea și închidem curat baza de date,
+// ca să nu se piardă nimic. La repornire, animăluții continuă de unde au rămas.
+let shuttingDown = false;
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`${signal}: salvez datele și închid...`);
+  try {
+    simulationTick();
+    db.pragma('wal_checkpoint(TRUNCATE)');
+    db.close();
+  } catch (err) {
+    console.error('Shutdown error:', err);
+  }
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 2000).unref();
+}
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
