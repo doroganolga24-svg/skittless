@@ -53,13 +53,13 @@ const BUSY_DURATION_MS = {
 const SLEEP_GAME_HOURS = 3;
 
 // Câtă fericire dă fiecare acțiune (10 = 100%). Joaca și curățenia dau mai multă fericire decât
-// mâncarea și apa. Jocul dă mereu fericire, mai puțină dacă pierzi. Medicament: nimic.
+// mâncarea și apa. Jocul dă aceeași fericire indiferent cine câștigă. Medicament: nimic.
 const HAPPINESS_GAIN = {
   feed: 0.5,
   water: 0.5,
   win: 1.5,
-  draw: 1,
-  lose: 0.75,
+  draw: 1.5,
+  lose: 1.5,
   clean: 1.5,
   medicine: 0
 };
@@ -124,9 +124,9 @@ function verifyToken(token) {
   }
 }
 
-// Cât timp proprietarul e plecat de pe site (nicio cerere de 2 minute), animăluțul nu poate muri:
+// Cât timp proprietarul e plecat de pe site (nicio cerere de 20 de secunde), animăluțul nu poate muri:
 // statisticile continuă să scadă, dar rămân la minimum 5%. Moartea se poate întâmpla doar cât ești conectat.
-const AWAY_AFTER_MS = 120000;
+const AWAY_AFTER_MS = 20000;
 const lastSeenMs = new Map();
 function isOwnerAway(ownerId, nowMs) {
   const seen = lastSeenMs.get(ownerId);
@@ -308,6 +308,14 @@ const simulationTick = db.transaction(() => {
     saveSimulatedPet(row, nowMs);
   }
 });
+
+// La pornirea serverului (ex. după ce Render îl trezește) recuperăm imediat timpul scurs, protejat,
+// înainte să apară prima cerere a vreunui proprietar. Altfel animăluțul putea muri chiar la revenire.
+try {
+  simulationTick();
+} catch (err) {
+  console.error('Initial simulation failed:', err);
+}
 
 setInterval(() => {
   try {
