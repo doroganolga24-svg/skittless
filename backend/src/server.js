@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import db from './db.js';
 import { simulatePet, getMaxEnergy, buildNotification } from './simulation.js';
-import { vapidPublicKey, saveSubscription, removeSubscription, checkAndSendPushes } from './push.js';
+import { vapidPublicKey, saveSubscription, removeSubscription, checkAndSendPushes, sendTestPush } from './push.js';
 
 // Performanță: instrucțiunile SQL sunt pregătite o singură dată și refolosite
 const stmtCache = new Map();
@@ -379,7 +379,7 @@ app.get('/api/owners/:ownerId/pets', (req, res) => {
     const { pet } = row.is_dead || (ageMs >= 0 && ageMs < 1500) ? { pet: row } : saveSimulatedPet(row, nowMs);
     const n = buildNotification(pet, nowMs);
     if (n) {
-      notifications.push(n);
+      notifications.push({ ...n, petId: pet.id });
       if (n.type === 'death') {
         stmt('UPDATE pets SET death_notified = 1 WHERE id = ?').run(pet.id);
         pet.death_notified = 1;
@@ -918,6 +918,10 @@ app.post('/api/push/subscribe', (req, res) => {
     return res.status(400).json({ error: 'Abonament push invalid' });
   }
   res.json({ ok: true });
+});
+
+app.post('/api/push/test', async (req, res) => {
+  res.json(await sendTestPush(req.ownerId));
 });
 
 app.post('/api/push/unsubscribe', (req, res) => {

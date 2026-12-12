@@ -41,6 +41,7 @@ export function removeSubscription(ownerId, endpoint) {
 async function sendToOwner(ownerId, payload) {
   const subs = db.prepare('SELECT * FROM push_subscriptions WHERE owner_id = ?').all(ownerId);
   const body = JSON.stringify(payload);
+  const results = [];
   for (const sub of subs) {
     try {
       await webpush.sendNotification(
@@ -48,15 +49,28 @@ async function sendToOwner(ownerId, payload) {
         body,
         { TTL: 3600 }
       );
+      results.push({ ok: true });
     } catch (err) {
+      results.push({ ok: false, status: err.statusCode || null, error: String(err.body || err.message || '').slice(0, 200) });
       // Abonament expirat sau anulat din browser: îl ștergem
       if (err.statusCode === 404 || err.statusCode === 410) {
         db.prepare('DELETE FROM push_subscriptions WHERE id = ?').run(sub.id);
       } else {
-        console.error('Push failed:', err.statusCode || err.message);
+        console.error('Push failed:', err.statusCode || err.message, String(err.body || '').slice(0, 200));
       }
     }
   }
+  return results;
+}
+
+// Trimite o notificare de test proprietarului (butonul „Test" din pagină)
+export async function sendTestPush(ownerId) {
+  const results = await sendToOwner(ownerId, {
+    title: 'Test notificare ✅',
+    body: 'Dacă vezi asta, notificările push funcționează.',
+    type: 'test'
+  });
+  return { subscriptions: results.length, sent: results.filter((r) => r.ok).length, results };
 }
 
 // Verifică periodic animăluții și trimite push proprietarilor când o statistică scade sub prag
