@@ -70,6 +70,9 @@ async function api(path, options = {}) {
   }
   return data;
 }
+// Mesajul în engleză trimis de server când acționezi pe un animăluț mort: nu se afișează
+const DEAD_PET_MSG = 'Pet is dead. Revive it first.';
+
 const AVATAR_OPTIONS = [
   { id: 'dust_bunny', label: 'Fir de praf' },
   { id: 'snowflake', label: 'Fulg de nea' },
@@ -1478,7 +1481,7 @@ const handlePetAction = async (petId, endpoint, body = null, logAction = true) =
               Intră
             </button>
           </form>
-          {errorMsg && <p style={{ color: '#991b1b', marginBottom: 0, marginTop: 10, fontWeight: 600 }}>{errorMsg}</p>}
+          {errorMsg && errorMsg !== DEAD_PET_MSG && <p style={{ color: '#991b1b', marginBottom: 0, marginTop: 10, fontWeight: 600 }}>{errorMsg}</p>}
         </div>
 
         {helpWidget}
@@ -1636,7 +1639,7 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
         </div>
       )}
 
-      {errorMsg && <p style={{ color: lightsOff ? '#fca5a5' : '#991b1b', fontWeight: 600 }}>{errorMsg}</p>}
+      {errorMsg && errorMsg !== DEAD_PET_MSG && <p style={{ color: lightsOff ? '#fca5a5' : '#991b1b', fontWeight: 600 }}>{errorMsg}</p>}
 
       <form
         onSubmit={handleCreatePet}
@@ -1864,9 +1867,6 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                 <GreenStatBar label="Apă" value={activePet.water} />
                 <GreenStatBar label="Energie" value={activePet.energy} />
                 <GreenStatBar label="Fericire" value={activePet.happiness ?? 8} />
-                <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginTop: 4 }}>
-                  Mizerie: {dirtyCount}/5
-                </div>
               </div>
 
               {activeAction && (
@@ -1940,7 +1940,6 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                     style={{ ...pastelBtnStyle, backgroundColor: '#fdba74' }}
                   >
                     🍖 Hrănește
-                    {activeAction === 'feed' ? ' (Mănâncă...)' : feedCd > 0 ? ` (${feedCd}s)` : ''}
                   </button>
                   {activeAction === 'feed' && (
                     <button
@@ -1959,7 +1958,6 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                     style={{ ...pastelBtnStyle, backgroundColor: '#bae6fd' }}
                   >
                     💧 Apă
-                    {activeAction === 'water' ? ' (Bea...)' : waterCd > 0 ? ` (${waterCd}s)` : ''}
                   </button>
                   {activeAction === 'water' && (
                     <button
@@ -1978,7 +1976,6 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                     style={{ ...pastelBtnStyle, backgroundColor: '#ddd6fe' }}
                   >
                     😴 Dormi
-                    {activeAction === 'sleep' ? ' (Doarme)' : sleepCd > 0 ? ` (${sleepCd}s)` : ''}
                   </button>
                   {activeAction === 'sleep' && (
                     <button

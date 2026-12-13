@@ -44,6 +44,10 @@ select:focus {
 button {
   font: inherit;
   font-size: 14px;
+  /* Fără întârzierea de atingere pe telefon/tabletă și fără selectarea textului la click repetat */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
 button:not(:disabled):hover {
