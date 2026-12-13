@@ -353,32 +353,32 @@ function getGrowthStage(ageHours) {
 function getStageLabel(avatar, stage) {
   const namesByAvatar = {
     plant: [
-      'Stadiul 1/5 (0h — Sămânță)',
-      'Stadiul 2/5 (12h — Mugur)',
-      'Stadiul 3/5 (40h — Lăstar cu frunze)',
-      'Stadiul 4/5 (90h — Bulb și frunze bogate)',
-      'Stadiul 5/5 (180h — Floare înflorită)'
+      'Etapa 1/5 — Sămânță',
+      'Etapa 2/5 — Mugur',
+      'Etapa 3/5 — Lăstar cu frunze',
+      'Etapa 4/5 — Bulb și frunze bogate',
+      'Etapa 5/5 — Floare înflorită'
     ],
     dust_bunny: [
-      'Stadiul 1/5 (0h — Puf mic)',
-      'Stadiul 2/5 (12h — Puf ușor mai mare)',
-      'Stadiul 3/5 (40h — Bulgăre pufos)',
-      'Stadiul 4/5 (90h — Puf bogat)',
-      'Stadiul 5/5 (180h — Puf mare și închis)'
+      'Etapa 1/5 — Puf mic',
+      'Etapa 2/5 — Puf ușor mai mare',
+      'Etapa 3/5 — Bulgăre pufos',
+      'Etapa 4/5 — Puf bogat',
+      'Etapa 5/5 — Puf mare și închis'
     ],
     snowflake: [
-      'Stadiul 1/5 (0h — Cristal mic)',
-      'Stadiul 2/5 (12h — Fulg tânăr)',
-      'Stadiul 3/5 (40h — Fulg conturat)',
-      'Stadiul 4/5 (90h — Fulg detaliat)',
-      'Stadiul 5/5 (180h — Fulg complet)'
+      'Etapa 1/5 — Cristal mic',
+      'Etapa 2/5 — Fulg tânăr',
+      'Etapa 3/5 — Fulg conturat',
+      'Etapa 4/5 — Fulg detaliat',
+      'Etapa 5/5 — Fulg complet'
     ],
     cloud: [
-      'Stadiul 1/5 (0h — Noruleț mic)',
-      'Stadiul 2/5 (12h — Noruleț pufos)',
-      'Stadiul 3/5 (40h — Nor în creștere)',
-      'Stadiul 4/5 (90h — Nor bogat)',
-      'Stadiul 5/5 (180h — Nor complet)'
+      'Etapa 1/5 — Noruleț mic',
+      'Etapa 2/5 — Noruleț pufos',
+      'Etapa 3/5 — Nor în creștere',
+      'Etapa 4/5 — Nor bogat',
+      'Etapa 5/5 — Nor complet'
     ]
   };
 
@@ -1866,9 +1866,6 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                 <GreenStatBar label="Fericire" value={activePet.happiness ?? 8} />
                 <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', marginTop: 4 }}>
                   Mizerie: {dirtyCount}/5
-                  {dirtyCount > 0 && (
-                    <span style={{ color: '#b91c1c', marginLeft: 8 }}>📉 fericirea scade din cauza mizeriei</span>
-                  )}
                 </div>
               </div>
 
@@ -1940,9 +1937,9 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                   <button
                     disabled={isBusy || isSick || feedCd > 0 || activePet.food >= 9.5}
                     onClick={() => handlePetAction(activePet.id, 'feed')}
-                    style={pastelBtnStyle}
+                    style={{ ...pastelBtnStyle, backgroundColor: '#fdba74' }}
                   >
-                    🍖 Hrănește (+3,5 foame)
+                    🍖 Hrănește
                     {activeAction === 'feed' ? ' (Mănâncă...)' : feedCd > 0 ? ` (${feedCd}s)` : ''}
                   </button>
                   {activeAction === 'feed' && (
@@ -1950,7 +1947,7 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                       onClick={() => handlePetAction(activePet.id, 'stop')}
                       style={{ ...pastelBtnStyle, backgroundColor: '#fecaca', color: '#0f172a' }}
                     >
-                      ⏹ Oprește (-1 foame)
+                      ⏹ Oprește
                     </button>
                   )}
                 </div>
@@ -1959,9 +1956,9 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                   <button
                     disabled={isBusy || waterCd > 0 || activePet.water >= 9.5}
                     onClick={() => handlePetAction(activePet.id, 'water')}
-                    style={pastelBtnStyle}
+                    style={{ ...pastelBtnStyle, backgroundColor: '#bae6fd' }}
                   >
-                    💧 Apă (+3,5 apă)
+                    💧 Apă
                     {activeAction === 'water' ? ' (Bea...)' : waterCd > 0 ? ` (${waterCd}s)` : ''}
                   </button>
                   {activeAction === 'water' && (
@@ -1969,7 +1966,7 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                       onClick={() => handlePetAction(activePet.id, 'stop')}
                       style={{ ...pastelBtnStyle, backgroundColor: '#fecaca', color: '#0f172a' }}
                     >
-                      ⏹ Oprește (-1 apă)
+                      ⏹ Oprește
                     </button>
                   )}
                 </div>
@@ -1978,7 +1975,7 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                   <button
                     disabled={isBusy || sleepCd > 0}
                     onClick={() => handlePetAction(activePet.id, 'sleep')}
-                    style={pastelBtnStyle}
+                    style={{ ...pastelBtnStyle, backgroundColor: '#ddd6fe' }}
                   >
                     😴 Dormi
                     {activeAction === 'sleep' ? ' (Doarme)' : sleepCd > 0 ? ` (${sleepCd}s)` : ''}
@@ -1988,7 +1985,7 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                       onClick={() => handlePetAction(activePet.id, 'stop')}
                       style={{ ...pastelBtnStyle, backgroundColor: '#fef08a', color: '#0f172a' }}
                     >
-                      ⏹ Oprește (-1 energie)
+                      ⏹ Oprește
                     </button>
                   )}
                 </div>
@@ -1996,15 +1993,15 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                 <button
                   disabled={isBusy || isSick || playCd > 0}
                   onClick={openTicTacToe}
-                  style={pastelBtnStyle}
+                  style={{ ...pastelBtnStyle, backgroundColor: '#fde68a' }}
                 >
-                  🎮 Joacă (X / 0) {playCd > 0 ? `(${playCd}s)` : ''}
+                  🎮 Joacă {playCd > 0 ? `(${playCd}s)` : ''}
                 </button>
 
                 <button
                   disabled={isBusy || cleanCd > 0 || dirtyCount === 0}
                   onClick={() => handlePetAction(activePet.id, 'clean')}
-                  style={pastelBtnStyle}
+                  style={{ ...pastelBtnStyle, backgroundColor: '#bbf7d0' }}
                 >
                   🧹 Curăță {cleanCd > 0 ? `(${cleanCd}s)` : ''}
                 </button>
@@ -2012,11 +2009,11 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
                 {isSick && (
                   <button
                     disabled={dirtyCount > 0}
-                    title={dirtyCount > 0 ? 'Curăță mai întâi mizeria' : 'Dă-i medicament'}
+                    title="Dă-i medicament"
                     onClick={() => handlePetAction(activePet.id, 'medicine')}
                     style={{ ...pastelBtnStyle, backgroundColor: '#bbf7d0', color: '#0f172a' }}
                   >
-                    💊 Medicament {dirtyCount > 0 ? '(curăță întâi)' : ''}
+                    💊 Medicament
                   </button>
                 )}
               </div>
@@ -2066,7 +2063,7 @@ const cleanCd = cooldownLeft(activePet?.last_cleaned_at, 4000);
               </div>
 
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 13, fontWeight: 600 }}>Viteză timp (update la 1s pe x1):</span>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Viteză</span>
                 {[1, 10, 50].map((spd) => (
                   <button
                     key={spd}
